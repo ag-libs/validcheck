@@ -1,6 +1,7 @@
 package io.github.aglibs.validcheck;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -85,5 +86,19 @@ class ValidationExceptionTest {
         .isEqualTo("'field1' must not be null; 'field2' must be positive");
     assertThat(exception.getErrors()).isEqualTo(errors);
     assertThat(exception.getErrors()).hasSize(2);
+  }
+
+  @Test
+  void errorsDoNotChangeWhenValidatorIsReused() {
+    // Given
+    var validator = ValidCheck.check().notNull(null, "first");
+    var exception = catchThrowableOfType(ValidationException.class, validator::validate);
+
+    // When
+    validator.notNull(null, "second");
+
+    // Then
+    assertThat(exception.getErrors())
+        .containsExactly(new ValidationError("first", "must not be null"));
   }
 }

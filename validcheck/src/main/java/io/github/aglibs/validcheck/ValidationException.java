@@ -1,6 +1,5 @@
 package io.github.aglibs.validcheck;
 
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -26,7 +25,7 @@ public class ValidationException extends RuntimeException {
    */
   public ValidationException(String message, List<ValidationError> errors) {
     super(message);
-    this.errors = Collections.unmodifiableList(errors);
+    this.errors = List.copyOf(errors);
   }
 
   /**
