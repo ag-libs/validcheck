@@ -124,7 +124,8 @@ ValidCheck.check()
 .assertFalse(condition, "field", "message")
 ```
 
-Validation methods have three overloads, except `noNulls()`, `each()`, `containsPattern()` and assertions:
+Validation methods, apart from assertions, have three overloads. `noNulls()`, `each()` and
+`containsPattern()` have no message supplier version:
 - Named: `.notNull(value, "fieldName")`
 - Message supplier: `.notNull(value, () -> "custom message")`
 - Parameter-less: `.notNull(value)` - uses "parameter" as field name
@@ -211,12 +212,21 @@ public record Team(List<User> members, List<String> tags) {
     public Team {
         ValidCheck.check()
             .noNulls(members, "members")
-            .nullOrEach(tags, "tags", (v, tag, name) -> v.hasLength(tag, 1, 20, name))
+            .nullOrEach(tags, "tags", (v, tag) -> v.hasLength(tag, 1, 20))
             .validate();
         members = List.copyOf(members);
         tags = tags == null ? null : List.copyOf(tags);
     }
 }
+```
+
+Inside `each()`, a validation without a name reports the item itself, and a validation with a name
+reports a field of the item. Always use the validator passed to the check:
+
+```java
+.each(users, "users", (v, user) -> v
+    .notNull(user.email(), "email")       // users[0].email
+    .isPositive(user.age(), "age"))       // users[0].age
 ```
 
 ### Message Suppliers

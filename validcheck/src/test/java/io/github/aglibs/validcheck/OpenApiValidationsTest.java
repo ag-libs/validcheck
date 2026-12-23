@@ -107,10 +107,7 @@ class OpenApiValidationsTest {
   void eachChecksEveryItem() {
     var validator =
         ValidCheck.check()
-            .each(
-                Arrays.asList("ok", "toolong", null),
-                "tags",
-                (v, tag, name) -> v.hasLength(tag, 1, 5, name))
+            .each(Arrays.asList("ok", "toolong", null), "tags", (v, tag) -> v.hasLength(tag, 1, 5))
             .each(Map.of("cpu", -1), "limits", BatchValidator::isPositive)
             .each(Collections.singletonList(null), "users", BatchValidator::notNull);
 
@@ -129,7 +126,7 @@ class OpenApiValidationsTest {
             .each(
                 List.of(List.of(1, 2), List.of(3, -4)),
                 "rows",
-                (v, row, name) -> v.each(row, name, BatchValidator::isPositive));
+                (v, row) -> v.each(row, BatchValidator::isPositive));
 
     assertThat(validator.getErrors()).containsExactly(error("rows[1][1]", "must be positive"));
   }
@@ -354,5 +351,70 @@ class OpenApiValidationsTest {
             error("labels[*]", "must not be null or empty"),
             error("[*]", "must not be null or empty"));
     assertThatThrownBy(validator::validate).hasMessageNotContaining(secret);
+  }
+
+  @Test
+  void eachResolvesNamesRelativeToTheItem() {
+    var item = Map.of("tags", List.of("ok", ""));
+
+    var validator =
+        ValidCheck.check()
+            .each(
+                List.of(item),
+                "users",
+                (v, user) ->
+                    v.isPositive(-1, "age")
+                        .assertTrue(false, "must be complete")
+                        .assertTrue(false, () -> "custom")
+                        .when(true, w -> w.notNull(null, "email"))
+                        .include(ValidCheck.check().notNull(null, "city"))
+                        .each(user.get("tags"), "tags", BatchValidator::notEmpty)
+                        .noNulls(Collections.singletonList(null), "roles"))
+            .notNull(null, "after")
+            .notNull(null);
+
+    assertThat(validator.getErrors())
+        .containsExactly(
+            error("users[0].age", "must be positive"),
+            error("users[0]", "must be complete"),
+            error("users[0]", "custom"),
+            error("users[0].email", "must not be null"),
+            error("users[0].city", "must not be null"),
+            error("users[0].tags[1]", "must not be null or empty"),
+            error("users[0].roles[0]", "must not be null"),
+            error("after", "must not be null"),
+            error(null, "parameter must not be null"));
+  }
+
+  @Test
+  void overloadsWithoutNameReportTheItem() {
+    var digits = Pattern.compile("[0-9]+");
+    var nullItem = Collections.singletonList(null);
+    var nullValue = Collections.singletonMap("k", null);
+
+    var validator =
+        ValidCheck.check()
+            .each(
+                List.of("a"),
+                "x",
+                (v, item) ->
+                    v.containsPattern(item, "[0-9]+")
+                        .containsPattern(item, digits)
+                        .nullOrContainsPattern(item, "[0-9]+")
+                        .nullOrContainsPattern(item, digits)
+                        .noNulls(nullItem)
+                        .nullOrNoNulls(nullItem)
+                        .noNulls(nullValue)
+                        .nullOrNoNulls(nullValue)
+                        .each(List.of(0), BatchValidator::isPositive)
+                        .nullOrEach(List.of(0), BatchValidator::isPositive)
+                        .each(Map.of("k", 0), BatchValidator::isPositive)
+                        .nullOrEach(Map.of("k", 0), BatchValidator::isPositive));
+
+    assertThat(validator.getErrors())
+        .extracting(ValidationError::field)
+        .containsExactly(
+            "x[0]", "x[0]", "x[0]", "x[0]", "x[0][0]", "x[0][0]", "x[0]", "x[0]", "x[0][0]",
+            "x[0][0]", "x[0][*]", "x[0][*]");
   }
 }

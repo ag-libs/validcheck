@@ -89,6 +89,9 @@ public class Validator {
   /** List of collected validation errors. */
   protected final List<ValidationError> errors;
 
+  /** Path of the item being checked, for example {@code tags[2]}, or null outside of each(). */
+  private final String path;
+
   /**
    * Constructs a new Validator.
    *
@@ -100,15 +103,33 @@ public class Validator {
     this.exceptionFactory = Objects.requireNonNull(exceptionFactory);
 
     errors = new ArrayList<>();
+    path = null;
+  }
+
+  /** Constructs a validator for one item, which adds its errors to those of the parent. */
+  Validator(Validator parent, String itemName) {
+    failFast = parent.failFast;
+    exceptionFactory = parent.exceptionFactory;
+    errors = parent.errors;
+    path = parent.resolve(itemName);
+  }
+
+  /** Returns the full name of a field of the current item, or of the item itself for null. */
+  final String resolve(String name) {
+    if (path == null || name == null) {
+      return name == null ? path : name;
+    }
+
+    return name.startsWith("[") ? path + name : path + "." + name;
   }
 
   private ValidationError createError(Supplier<String> messageSupplier) {
-    return new ValidationError(null, messageSupplier.get());
+    return new ValidationError(path, messageSupplier.get());
   }
 
   private ValidationError createError(String name, String message) {
-    var error = name == null ? String.format("parameter %s", message) : message;
-    return new ValidationError(name, error);
+    var field = resolve(name);
+    return new ValidationError(field, field == null ? "parameter " + message : message);
   }
 
   /** Throws ValidationException if any errors have been collected. */
@@ -1068,6 +1089,24 @@ public class Validator {
   }
 
   /**
+   * Validates that the specified string contains a match of the given regular expression.
+   *
+   * <p>The match can be anywhere in the value, as with {@link java.util.regex.Matcher#find()}. Use
+   * {@link #matches(String, String, String)} to match the whole value. As usual in Java, {@code $}
+   * also matches just before a final line break.
+   *
+   * @param value the string value to check
+   * @param regex the regular expression to search for
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is null or contains no match and fail-fast is enabled
+   * @throws IllegalArgumentException if regex is null
+   */
+  public Validator containsPattern(String value, String regex) {
+    return containsPattern(value, regex, (String) null);
+  }
+
+  /**
    * Validates that the specified string contains a match of the given compiled regular expression.
    *
    * <p>The match can be anywhere in the value, as with {@link java.util.regex.Matcher#find()}. Use
@@ -1090,6 +1129,24 @@ public class Validator {
     return assertFalseInternal(
         value == null || !regex.matcher(value).find(),
         () -> createError(name, String.format("must match pattern '%s'", regex.pattern())));
+  }
+
+  /**
+   * Validates that the specified string contains a match of the given compiled regular expression.
+   *
+   * <p>The match can be anywhere in the value, as with {@link java.util.regex.Matcher#find()}. Use
+   * {@link #matches(String, Pattern, String)} to match the whole value. As usual in Java, {@code $}
+   * also matches just before a final line break.
+   *
+   * @param value the string value to check
+   * @param regex the compiled regular expression to search for
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is null or contains no match and fail-fast is enabled
+   * @throws IllegalArgumentException if regex is null
+   */
+  public Validator containsPattern(String value, Pattern regex) {
+    return containsPattern(value, regex, (String) null);
   }
 
   private static Pattern compile(String regex) {
@@ -1331,6 +1388,20 @@ public class Validator {
   }
 
   /**
+   * Validates that the specified collection is not null and contains no null items. Every null is
+   * reported under its own name, for example {@code members[1]}. A valid collection can be passed
+   * to {@code List.copyOf}.
+   *
+   * @param value the collection to check
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is null or contains null and fail-fast is enabled
+   */
+  public Validator noNulls(Collection<?> value) {
+    return noNulls(value, (String) null);
+  }
+
+  /**
    * Validates that the specified map is not null and contains no null keys or null values. The
    * error does not say which key, because errors never include actual values. A valid map can be
    * passed to {@code Map.copyOf}.
@@ -1344,6 +1415,20 @@ public class Validator {
   public Validator noNulls(Map<?, ?> value, String name) {
     notNull(value, name);
     return nullOrNoNulls(value, name);
+  }
+
+  /**
+   * Validates that the specified map is not null and contains no null keys or null values. The
+   * error does not say which key, because errors never include actual values. A valid map can be
+   * passed to {@code Map.copyOf}.
+   *
+   * @param value the map to check
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is null or contains null and fail-fast is enabled
+   */
+  public Validator noNulls(Map<?, ?> value) {
+    return noNulls(value, (String) null);
   }
 
   // ========================================
@@ -2168,6 +2253,25 @@ public class Validator {
   }
 
   /**
+   * Validates that the specified string is null or contains a match of the given regular
+   * expression.
+   *
+   * <p>The match can be anywhere in the value, as with {@link java.util.regex.Matcher#find()}. Use
+   * {@link #nullOrMatches(String, String, String)} to match the whole value. As usual in Java,
+   * {@code $} also matches just before a final line break.
+   *
+   * @param value the string value to check (can be null)
+   * @param regex the regular expression to search for
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is not null and contains no match and fail-fast is enabled
+   * @throws IllegalArgumentException if regex is null
+   */
+  public Validator nullOrContainsPattern(String value, String regex) {
+    return nullOrContainsPattern(value, regex, (String) null);
+  }
+
+  /**
    * Validates that the specified string is null or contains a match of the given compiled regular
    * expression.
    *
@@ -2193,6 +2297,25 @@ public class Validator {
         () ->
             createError(
                 name, String.format("must be null or match pattern '%s'", regex.pattern())));
+  }
+
+  /**
+   * Validates that the specified string is null or contains a match of the given compiled regular
+   * expression.
+   *
+   * <p>The match can be anywhere in the value, as with {@link java.util.regex.Matcher#find()}. Use
+   * {@link #nullOrMatches(String, Pattern, String)} to match the whole value. As usual in Java,
+   * {@code $} also matches just before a final line break.
+   *
+   * @param value the string value to check (can be null)
+   * @param regex the compiled regular expression to search for
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is not null and contains no match and fail-fast is enabled
+   * @throws IllegalArgumentException if regex is null
+   */
+  public Validator nullOrContainsPattern(String value, Pattern regex) {
+    return nullOrContainsPattern(value, regex, (String) null);
   }
 
   // ========================================
@@ -2450,6 +2573,20 @@ public class Validator {
   }
 
   /**
+   * Validates that the specified collection is null or contains no null items. Every null is
+   * reported under its own name, for example {@code members[1]}. A valid collection can be passed
+   * to {@code List.copyOf}.
+   *
+   * @param value the collection to check (can be null)
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value contains null and fail-fast is enabled
+   */
+  public Validator nullOrNoNulls(Collection<?> value) {
+    return nullOrNoNulls(value, (String) null);
+  }
+
+  /**
    * Validates that the specified map is null or contains no null keys or null values. The error
    * does not say which key, because errors never include actual values. A valid map can be passed
    * to {@code Map.copyOf}.
@@ -2466,6 +2603,20 @@ public class Validator {
     }
 
     return this;
+  }
+
+  /**
+   * Validates that the specified map is null or contains no null keys or null values. The error
+   * does not say which key, because errors never include actual values. A valid map can be passed
+   * to {@code Map.copyOf}.
+   *
+   * @param value the map to check (can be null)
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value contains null and fail-fast is enabled
+   */
+  public Validator nullOrNoNulls(Map<?, ?> value) {
+    return nullOrNoNulls(value, (String) null);
   }
 
   private void addNullItems(Collection<?> value, String name) {
