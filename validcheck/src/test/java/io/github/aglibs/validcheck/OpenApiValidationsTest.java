@@ -39,7 +39,9 @@ class OpenApiValidationsTest {
             error("quantity", "must be a multiple of 5"),
             error("end", "must not be before start"),
             error(null, "parameter must be even"));
-    assertThatThrownBy(() -> ValidCheck.require().assertTrue(false, "age", "must be even"))
+
+    var failFast = ValidCheck.require();
+    assertThatThrownBy(() -> failFast.assertTrue(false, "age", "must be even"))
         .isInstanceOf(ValidationException.class)
         .hasMessage("'age' must be even");
   }
@@ -73,14 +75,17 @@ class OpenApiValidationsTest {
   @Test
   void noNullsAcceptsImmutableAndEmptyCollections() {
     // List.of(...).contains(null) throws, so noNulls must not rely on it
-    ValidCheck.require()
-        .noNulls(List.of("a"), "list")
-        .noNulls(Set.of("a"), "set")
-        .noNulls(Map.of("a", 1), "map")
-        .noNulls(List.of(), "empty")
-        .nullOrNoNulls(List.of("a"), "list")
-        .nullOrNoNulls((List<?>) null, "list")
-        .nullOrNoNulls((Map<?, ?>) null, "map");
+    var validator =
+        ValidCheck.check()
+            .noNulls(List.of("a"), "list")
+            .noNulls(Set.of("a"), "set")
+            .noNulls(Map.of("a", 1), "map")
+            .noNulls(List.of(), "empty")
+            .nullOrNoNulls(List.of("a"), "list")
+            .nullOrNoNulls((List<?>) null, "list")
+            .nullOrNoNulls((Map<?, ?>) null, "map");
+
+    assertThat(validator.getErrors()).isEmpty();
   }
 
   @Test

@@ -79,6 +79,8 @@ public class Validator {
   // Error message constants
   private static final String MSG_NOT_NULL_OR_EMPTY = "must not be null or empty";
   private static final String MSG_NULL_OR_NOT_EMPTY = "must be null or not empty";
+  private static final String MSG_MATCH_PATTERN = "must match pattern '%s'";
+  private static final String MSG_NULL_OR_MATCH_PATTERN = "must be null or match pattern '%s'";
 
   /** Whether to throw immediately on first validation failure. */
   protected final boolean failFast;
@@ -953,7 +955,7 @@ public class Validator {
    */
   public Validator matches(String value, String regex, String name) {
     return matchesInternal(
-        value, regex, () -> createError(name, String.format("must match pattern '%s'", regex)));
+        value, regex, () -> createError(name, String.format(MSG_MATCH_PATTERN, regex)));
   }
 
   /**
@@ -1004,9 +1006,7 @@ public class Validator {
    */
   public Validator matches(String value, Pattern regex, String name) {
     return matchesInternal(
-        value,
-        regex,
-        () -> createError(name, String.format("must match pattern '%s'", regex.pattern())));
+        value, regex, () -> createError(name, String.format(MSG_MATCH_PATTERN, regex.pattern())));
   }
 
   /**
@@ -1089,7 +1089,7 @@ public class Validator {
 
     return assertFalseInternal(
         value == null || !regex.matcher(value).find(),
-        () -> createError(name, String.format("must match pattern '%s'", regex.pattern())));
+        () -> createError(name, String.format(MSG_MATCH_PATTERN, regex.pattern())));
   }
 
   private static Pattern compile(String regex) {
@@ -2041,9 +2041,7 @@ public class Validator {
    */
   public Validator nullOrMatches(String value, String regex, String name) {
     return nullOrMatchesInternal(
-        value,
-        regex,
-        () -> createError(name, String.format("must be null or match pattern '%s'", regex)));
+        value, regex, () -> createError(name, String.format(MSG_NULL_OR_MATCH_PATTERN, regex)));
   }
 
   /**
@@ -2101,9 +2099,7 @@ public class Validator {
     return nullOrMatchesInternal(
         value,
         regex,
-        () ->
-            createError(
-                name, String.format("must be null or match pattern '%s'", regex.pattern())));
+        () -> createError(name, String.format(MSG_NULL_OR_MATCH_PATTERN, regex.pattern())));
   }
 
   /**
@@ -2190,9 +2186,7 @@ public class Validator {
 
     return assertFalseInternal(
         value != null && !regex.matcher(value).find(),
-        () ->
-            createError(
-                name, String.format("must be null or match pattern '%s'", regex.pattern())));
+        () -> createError(name, String.format(MSG_NULL_OR_MATCH_PATTERN, regex.pattern())));
   }
 
   // ========================================
