@@ -3,7 +3,6 @@ package io.github.aglibs.validcheck;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -81,10 +80,6 @@ public class BatchValidator extends Validator {
     super(false, exceptionFactory);
   }
 
-  private BatchValidator(BatchValidator parent, String itemName) {
-    super(parent, itemName);
-  }
-
   /**
    * Includes all validation errors from another BatchValidator into this one. This allows combining
    * validation results from multiple validators.
@@ -93,8 +88,7 @@ public class BatchValidator extends Validator {
    * @return this validator instance for method chaining
    */
   public BatchValidator include(BatchValidator validator) {
-    List.copyOf(validator.errors)
-        .forEach(e -> errors.add(new ValidationError(resolve(e.field()), e.message())));
+    errors.addAll(validator.errors);
     return this;
   }
 
@@ -112,158 +106,6 @@ public class BatchValidator extends Validator {
     }
 
     return this;
-  }
-
-  /**
-   * Validates that the specified collection is not null and applies a check to every item.
-   *
-   * <p>Inside the check, a validation without a name reports the item itself, and a validation with
-   * a name reports a field of the item, for example {@code users[0].email}.
-   *
-   * <pre>{@code
-   * ValidCheck.check()
-   *     .each(tags, "tags", (v, tag) -> v.hasLength(tag, 1, 20))
-   *     .validate(); // 'tags[2]' must have length between 1 and 20
-   * }</pre>
-   *
-   * @param <T> the type of the items
-   * @param value the collection to check
-   * @param name the parameter name for error messages
-   * @param itemCheck the check to apply to every item, including null ones
-   * @return this validator instance for method chaining
-   */
-  public <T> BatchValidator each(
-      Collection<T> value, String name, BiConsumer<BatchValidator, ? super T> itemCheck) {
-    notNull(value, name);
-    return nullOrEach(value, name, itemCheck);
-  }
-
-  /**
-   * Validates that the specified collection is not null and applies a check to every item.
-   *
-   * @param <T> the type of the items
-   * @param value the collection to check
-   * @param itemCheck the check to apply to every item, including null ones
-   * @return this validator instance for method chaining
-   * @see #each(Collection, String, BiConsumer)
-   */
-  public <T> BatchValidator each(
-      Collection<T> value, BiConsumer<BatchValidator, ? super T> itemCheck) {
-    return each(value, null, itemCheck);
-  }
-
-  /**
-   * Validates that the specified map is not null and applies a check to every value.
-   *
-   * <pre>{@code
-   * ValidCheck.check()
-   *     .each(labels, "labels", (v, label) -> v.hasLength(label, 1, 20))
-   *     .validate(); // 'labels[*]' must have length between 1 and 20
-   * }</pre>
-   *
-   * @param <T> the type of the values
-   * @param value the map to check
-   * @param name the parameter name for error messages
-   * @param itemCheck the check to apply to every value, including null ones
-   * @return this validator instance for method chaining
-   */
-  public <T> BatchValidator each(
-      Map<?, T> value, String name, BiConsumer<BatchValidator, ? super T> itemCheck) {
-    notNull(value, name);
-    return nullOrEach(value, name, itemCheck);
-  }
-
-  /**
-   * Validates that the specified map is not null and applies a check to every value.
-   *
-   * @param <T> the type of the values
-   * @param value the map to check
-   * @param itemCheck the check to apply to every value, including null ones
-   * @return this validator instance for method chaining
-   * @see #each(Map, String, BiConsumer)
-   */
-  public <T> BatchValidator each(Map<?, T> value, BiConsumer<BatchValidator, ? super T> itemCheck) {
-    return each(value, null, itemCheck);
-  }
-
-  /**
-   * Applies a check to every item of the specified collection, which may be null.
-   *
-   * <pre>{@code
-   * ValidCheck.check()
-   *     .nullOrEach(tags, "tags", (v, tag) -> v.hasLength(tag, 1, 20))
-   *     .validate(); // 'tags[2]' must have length between 1 and 20
-   * }</pre>
-   *
-   * @param <T> the type of the items
-   * @param value the collection to check (can be null)
-   * @param name the parameter name for error messages
-   * @param itemCheck the check to apply to every item, including null ones
-   * @return this validator instance for method chaining
-   */
-  public <T> BatchValidator nullOrEach(
-      Collection<T> value, String name, BiConsumer<BatchValidator, ? super T> itemCheck) {
-    if (value != null) {
-      var index = 0;
-      for (var item : value) {
-        itemCheck.accept(new BatchValidator(this, itemName(name, index++)), item);
-      }
-    }
-
-    return this;
-  }
-
-  /**
-   * Applies a check to every item of the specified collection, which may be null.
-   *
-   * @param <T> the type of the items
-   * @param value the collection to check (can be null)
-   * @param itemCheck the check to apply to every item, including null ones
-   * @return this validator instance for method chaining
-   * @see #nullOrEach(Collection, String, BiConsumer)
-   */
-  public <T> BatchValidator nullOrEach(
-      Collection<T> value, BiConsumer<BatchValidator, ? super T> itemCheck) {
-    return nullOrEach(value, null, itemCheck);
-  }
-
-  /**
-   * Applies a check to every value of the specified map, which may be null.
-   *
-   * <pre>{@code
-   * ValidCheck.check()
-   *     .nullOrEach(labels, "labels", (v, label) -> v.hasLength(label, 1, 20))
-   *     .validate(); // 'labels[*]' must have length between 1 and 20
-   * }</pre>
-   *
-   * @param <T> the type of the values
-   * @param value the map to check (can be null)
-   * @param name the parameter name for error messages
-   * @param itemCheck the check to apply to every value, including null ones
-   * @return this validator instance for method chaining
-   */
-  public <T> BatchValidator nullOrEach(
-      Map<?, T> value, String name, BiConsumer<BatchValidator, ? super T> itemCheck) {
-    if (value != null) {
-      var validator = new BatchValidator(this, mapValueName(name));
-      value.values().forEach(item -> itemCheck.accept(validator, item));
-    }
-
-    return this;
-  }
-
-  /**
-   * Applies a check to every value of the specified map, which may be null.
-   *
-   * @param <T> the type of the values
-   * @param value the map to check (can be null)
-   * @param itemCheck the check to apply to every value, including null ones
-   * @return this validator instance for method chaining
-   * @see #nullOrEach(Map, String, BiConsumer)
-   */
-  public <T> BatchValidator nullOrEach(
-      Map<?, T> value, BiConsumer<BatchValidator, ? super T> itemCheck) {
-    return nullOrEach(value, null, itemCheck);
   }
 
   /**
@@ -491,18 +333,8 @@ public class BatchValidator extends Validator {
   }
 
   @Override
-  public BatchValidator containsPattern(String value, String regex) {
-    return (BatchValidator) super.containsPattern(value, regex);
-  }
-
-  @Override
   public BatchValidator containsPattern(String value, Pattern regex, String name) {
     return (BatchValidator) super.containsPattern(value, regex, name);
-  }
-
-  @Override
-  public BatchValidator containsPattern(String value, Pattern regex) {
-    return (BatchValidator) super.containsPattern(value, regex);
   }
 
   @Override
@@ -695,18 +527,8 @@ public class BatchValidator extends Validator {
   }
 
   @Override
-  public BatchValidator nullOrContainsPattern(String value, String regex) {
-    return (BatchValidator) super.nullOrContainsPattern(value, regex);
-  }
-
-  @Override
   public BatchValidator nullOrContainsPattern(String value, Pattern regex, String name) {
     return (BatchValidator) super.nullOrContainsPattern(value, regex, name);
-  }
-
-  @Override
-  public BatchValidator nullOrContainsPattern(String value, Pattern regex) {
-    return (BatchValidator) super.nullOrContainsPattern(value, regex);
   }
 
   @Override
@@ -960,18 +782,8 @@ public class BatchValidator extends Validator {
   }
 
   @Override
-  public BatchValidator noNulls(Collection<?> value) {
-    return (BatchValidator) super.noNulls(value);
-  }
-
-  @Override
   public BatchValidator noNulls(Map<?, ?> value, String name) {
     return (BatchValidator) super.noNulls(value, name);
-  }
-
-  @Override
-  public BatchValidator noNulls(Map<?, ?> value) {
-    return (BatchValidator) super.noNulls(value);
   }
 
   @Override
@@ -980,17 +792,7 @@ public class BatchValidator extends Validator {
   }
 
   @Override
-  public BatchValidator nullOrNoNulls(Collection<?> value) {
-    return (BatchValidator) super.nullOrNoNulls(value);
-  }
-
-  @Override
   public BatchValidator nullOrNoNulls(Map<?, ?> value, String name) {
     return (BatchValidator) super.nullOrNoNulls(value, name);
-  }
-
-  @Override
-  public BatchValidator nullOrNoNulls(Map<?, ?> value) {
-    return (BatchValidator) super.nullOrNoNulls(value);
   }
 }

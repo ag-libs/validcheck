@@ -115,7 +115,6 @@ ValidCheck.check()
 .hasSize(collection, min, max, "field")
 .notEmpty(collection, "field")
 .noNulls(collection, "field")       // not null and no null items
-.each(collection, "field", check)   // batch only, checks every item
 
 // Assertions
 .assertTrue(condition, "message")
@@ -124,8 +123,7 @@ ValidCheck.check()
 .assertFalse(condition, "field", "message")
 ```
 
-Validation methods, apart from assertions, have three overloads. `noNulls()`, `each()` and
-`containsPattern()` have no message supplier version:
+Validation methods have three overloads, except `noNulls()`, `containsPattern()` and assertions:
 - Named: `.notNull(value, "fieldName")`
 - Message supplier: `.notNull(value, () -> "custom message")`
 - Parameter-less: `.notNull(value)` - uses "parameter" as field name
@@ -198,35 +196,24 @@ Available conditional methods:
 - `nullOrMin()` / `nullOrMax()` - Single-bound validation
 - `nullOrGreaterThan()` / `nullOrLessThan()` - Exclusive single-bound validation
 - `nullOrNoNulls()` - Collection, Map variants
-- `nullOrEach()` - Collection, Map variants
 
-### Validating Collection Items
+### Rejecting Null Items
 
 `noNulls()` checks that a collection or map is present and contains no nulls, so it can be passed
-to `List.copyOf()` or `Map.copyOf()`. `each()` applies a check to every item. Errors name the exact
-item of a collection, such as `tags[2]`. Map keys can be user input, so errors leave them out and use
-`labels[*]`:
+to `List.copyOf()` or `Map.copyOf()`. Errors name the exact item of a collection, such as
+`members[1]`. For maps they name only the map, because keys can be user input:
 
 ```java
 public record Team(List<User> members, List<String> tags) {
     public Team {
         ValidCheck.check()
             .noNulls(members, "members")
-            .nullOrEach(tags, "tags", (v, tag) -> v.hasLength(tag, 1, 20))
+            .nullOrNoNulls(tags, "tags")
             .validate();
         members = List.copyOf(members);
         tags = tags == null ? null : List.copyOf(tags);
     }
 }
-```
-
-Inside `each()`, a validation without a name reports the item itself, and a validation with a name
-reports a field of the item. Always use the validator passed to the check:
-
-```java
-.each(users, "users", (v, user) -> v
-    .notNull(user.email(), "email")       // users[0].email
-    .isPositive(user.age(), "age"))       // users[0].age
 ```
 
 ### Message Suppliers
