@@ -109,6 +109,97 @@ public class BatchValidator extends Validator {
   }
 
   /**
+   * Validates that the specified collection is not null and applies a check to every item.
+   *
+   * <pre>{@code
+   * ValidCheck.check()
+   *     .each(tags, "tags", (v, tag, name) -> v.hasLength(tag, 1, 20, name))
+   *     .validate(); // 'tags[2]' must have length between 1 and 20
+   * }</pre>
+   *
+   * @param <T> the type of the items
+   * @param value the collection to check
+   * @param name the parameter name for error messages
+   * @param itemCheck the check to apply to every item, including null ones
+   * @return this validator instance for method chaining
+   */
+  public <T> BatchValidator each(Collection<T> value, String name, ItemCheck<? super T> itemCheck) {
+    notNull(value, name);
+    return nullOrEach(value, name, itemCheck);
+  }
+
+  /**
+   * Validates that the specified map is not null and applies a check to every value.
+   *
+   * <pre>{@code
+   * ValidCheck.check()
+   *     .each(labels, "labels", (v, label, name) -> v.hasLength(label, 1, 20, name))
+   *     .validate(); // 'labels.env' must have length between 1 and 20
+   * }</pre>
+   *
+   * @param <T> the type of the values
+   * @param value the map to check
+   * @param name the parameter name for error messages
+   * @param itemCheck the check to apply to every value, including null ones
+   * @return this validator instance for method chaining
+   */
+  public <T> BatchValidator each(Map<?, T> value, String name, ItemCheck<? super T> itemCheck) {
+    notNull(value, name);
+    return nullOrEach(value, name, itemCheck);
+  }
+
+  /**
+   * Applies a check to every item of the specified collection, which may be null.
+   *
+   * <pre>{@code
+   * ValidCheck.check()
+   *     .nullOrEach(tags, "tags", (v, tag, name) -> v.hasLength(tag, 1, 20, name))
+   *     .validate(); // 'tags[2]' must have length between 1 and 20
+   * }</pre>
+   *
+   * @param <T> the type of the items
+   * @param value the collection to check (can be null)
+   * @param name the parameter name for error messages
+   * @param itemCheck the check to apply to every item, including null ones
+   * @return this validator instance for method chaining
+   */
+  public <T> BatchValidator nullOrEach(
+      Collection<T> value, String name, ItemCheck<? super T> itemCheck) {
+    if (value != null) {
+      var index = 0;
+      for (var item : value) {
+        itemCheck.check(this, item, itemName(name, index++));
+      }
+    }
+
+    return this;
+  }
+
+  /**
+   * Applies a check to every value of the specified map, which may be null.
+   *
+   * <pre>{@code
+   * ValidCheck.check()
+   *     .nullOrEach(labels, "labels", (v, label, name) -> v.hasLength(label, 1, 20, name))
+   *     .validate(); // 'labels.env' must have length between 1 and 20
+   * }</pre>
+   *
+   * @param <T> the type of the values
+   * @param value the map to check (can be null)
+   * @param name the parameter name for error messages
+   * @param itemCheck the check to apply to every value, including null ones
+   * @return this validator instance for method chaining
+   */
+  public <T> BatchValidator nullOrEach(
+      Map<?, T> value, String name, ItemCheck<? super T> itemCheck) {
+    if (value != null) {
+      value.forEach((key, item) -> itemCheck.check(this, item, itemName(name, key)));
+    }
+
+    return this;
+  }
+
+  /**
    * Returns the list of validation error messages collected so far. This method allows inspection
    * of validation errors before or instead of calling {@link #validate()}.
    *
@@ -680,5 +771,99 @@ public class BatchValidator extends Validator {
   @Override
   public BatchValidator isNull(Object value) {
     return (BatchValidator) super.isNull(value);
+  }
+
+  @Override
+  public BatchValidator assertTrue(boolean condition, String name, String message) {
+    return (BatchValidator) super.assertTrue(condition, name, message);
+  }
+
+  @Override
+  public BatchValidator assertFalse(boolean condition, String name, String message) {
+    return (BatchValidator) super.assertFalse(condition, name, message);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator greaterThan(T value, T lowerBound, String name) {
+    return (BatchValidator) super.greaterThan(value, lowerBound, name);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator greaterThan(
+      T value, T lowerBound, Supplier<String> messageSupplier) {
+    return (BatchValidator) super.greaterThan(value, lowerBound, messageSupplier);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator greaterThan(T value, T lowerBound) {
+    return (BatchValidator) super.greaterThan(value, lowerBound);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator lessThan(T value, T upperBound, String name) {
+    return (BatchValidator) super.lessThan(value, upperBound, name);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator lessThan(
+      T value, T upperBound, Supplier<String> messageSupplier) {
+    return (BatchValidator) super.lessThan(value, upperBound, messageSupplier);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator lessThan(T value, T upperBound) {
+    return (BatchValidator) super.lessThan(value, upperBound);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator nullOrGreaterThan(T value, T lowerBound, String name) {
+    return (BatchValidator) super.nullOrGreaterThan(value, lowerBound, name);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator nullOrGreaterThan(
+      T value, T lowerBound, Supplier<String> messageSupplier) {
+    return (BatchValidator) super.nullOrGreaterThan(value, lowerBound, messageSupplier);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator nullOrGreaterThan(T value, T lowerBound) {
+    return (BatchValidator) super.nullOrGreaterThan(value, lowerBound);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator nullOrLessThan(T value, T upperBound, String name) {
+    return (BatchValidator) super.nullOrLessThan(value, upperBound, name);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator nullOrLessThan(
+      T value, T upperBound, Supplier<String> messageSupplier) {
+    return (BatchValidator) super.nullOrLessThan(value, upperBound, messageSupplier);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator nullOrLessThan(T value, T upperBound) {
+    return (BatchValidator) super.nullOrLessThan(value, upperBound);
+  }
+
+  @Override
+  public BatchValidator noNulls(Collection<?> value, String name) {
+    return (BatchValidator) super.noNulls(value, name);
+  }
+
+  @Override
+  public BatchValidator noNulls(Map<?, ?> value, String name) {
+    return (BatchValidator) super.noNulls(value, name);
+  }
+
+  @Override
+  public BatchValidator nullOrNoNulls(Collection<?> value, String name) {
+    return (BatchValidator) super.nullOrNoNulls(value, name);
+  }
+
+  @Override
+  public BatchValidator nullOrNoNulls(Map<?, ?> value, String name) {
+    return (BatchValidator) super.nullOrNoNulls(value, name);
   }
 }

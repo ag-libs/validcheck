@@ -1,11 +1,15 @@
 package io.github.aglibs.validcheck;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -168,6 +172,34 @@ public class Validator {
    */
   public Validator assertFalse(boolean condition, Supplier<String> messageSupplier) {
     return assertTrue(!condition, messageSupplier);
+  }
+
+  /**
+   * Validates that the specified condition is true, reporting the error for the given field.
+   *
+   * @param condition the condition to evaluate
+   * @param name the parameter name for error messages
+   * @param message the error message without the parameter name, for example "must be even"
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     condition is false and fail-fast is enabled
+   */
+  public Validator assertTrue(boolean condition, String name, String message) {
+    return assertTrueInternal(condition, () -> createError(name, message));
+  }
+
+  /**
+   * Validates that the specified condition is false, reporting the error for the given field.
+   *
+   * @param condition the condition to evaluate
+   * @param name the parameter name for error messages
+   * @param message the error message without the parameter name, for example "must be even"
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     condition is true and fail-fast is enabled
+   */
+  public Validator assertFalse(boolean condition, String name, String message) {
+    return assertTrueInternal(!condition, () -> createError(name, message));
   }
 
   private Validator assertTrueInternal(boolean condition, Supplier<ValidationError> errorSupplier) {
@@ -344,9 +376,7 @@ public class Validator {
     }
 
     return assertFalseInternal(
-        value == null
-            || (value.doubleValue() < min.doubleValue() || value.doubleValue() > max.doubleValue()),
-        errorSupplier);
+        value == null || (isLess(value, min) || isLess(max, value)), errorSupplier);
   }
 
   /**
@@ -403,8 +433,7 @@ public class Validator {
       throw new IllegalArgumentException("minValue cannot be null");
     }
 
-    return assertFalseInternal(
-        value == null || value.doubleValue() < minValue.doubleValue(), errorSupplier);
+    return assertFalseInternal(value == null || isLess(value, minValue), errorSupplier);
   }
 
   /**
@@ -461,8 +490,127 @@ public class Validator {
       throw new IllegalArgumentException("maxValue cannot be null");
     }
 
-    return assertFalseInternal(
-        value == null || value.doubleValue() > maxValue.doubleValue(), errorSupplier);
+    return assertFalseInternal(value == null || isLess(maxValue, value), errorSupplier);
+  }
+
+  /**
+   * Validates that the specified numeric value is greater than the given bound (exclusive).
+   *
+   * @param <T> the type of the numeric value
+   * @param value the numeric value to check
+   * @param lowerBound the bound (exclusive)
+   * @param name the parameter name for error messages
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is null or not greater than lowerBound and fail-fast is enabled
+   * @throws IllegalArgumentException if lowerBound is null
+   */
+  public <T extends Number> Validator greaterThan(T value, T lowerBound, String name) {
+    return greaterThanInternal(
+        value,
+        lowerBound,
+        () -> createError(name, String.format("must be greater than %s", lowerBound)));
+  }
+
+  /**
+   * Validates that the specified numeric value is greater than the given bound (exclusive).
+   *
+   * @param <T> the type of the numeric value
+   * @param value the numeric value to check
+   * @param lowerBound the bound (exclusive)
+   * @param messageSupplier supplier for the error message if the validation fails
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is null or not greater than lowerBound and fail-fast is enabled
+   * @throws IllegalArgumentException if lowerBound is null
+   */
+  public <T extends Number> Validator greaterThan(
+      T value, T lowerBound, Supplier<String> messageSupplier) {
+    return greaterThanInternal(value, lowerBound, () -> createError(messageSupplier));
+  }
+
+  /**
+   * Validates that the specified numeric value is greater than the given bound (exclusive).
+   *
+   * @param <T> the type of the numeric value
+   * @param value the numeric value to check
+   * @param lowerBound the bound (exclusive)
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is null or not greater than lowerBound and fail-fast is enabled
+   * @throws IllegalArgumentException if lowerBound is null
+   */
+  public <T extends Number> Validator greaterThan(T value, T lowerBound) {
+    return greaterThan(value, lowerBound, (String) null);
+  }
+
+  private <T extends Number> Validator greaterThanInternal(
+      T value, T lowerBound, Supplier<ValidationError> errorSupplier) {
+    if (lowerBound == null) {
+      throw new IllegalArgumentException("lowerBound cannot be null");
+    }
+
+    return assertFalseInternal(value == null || isLessOrEqual(value, lowerBound), errorSupplier);
+  }
+
+  /**
+   * Validates that the specified numeric value is less than the given bound (exclusive).
+   *
+   * @param <T> the type of the numeric value
+   * @param value the numeric value to check
+   * @param upperBound the bound (exclusive)
+   * @param name the parameter name for error messages
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is null or not less than upperBound and fail-fast is enabled
+   * @throws IllegalArgumentException if upperBound is null
+   */
+  public <T extends Number> Validator lessThan(T value, T upperBound, String name) {
+    return lessThanInternal(
+        value,
+        upperBound,
+        () -> createError(name, String.format("must be less than %s", upperBound)));
+  }
+
+  /**
+   * Validates that the specified numeric value is less than the given bound (exclusive).
+   *
+   * @param <T> the type of the numeric value
+   * @param value the numeric value to check
+   * @param upperBound the bound (exclusive)
+   * @param messageSupplier supplier for the error message if the validation fails
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is null or not less than upperBound and fail-fast is enabled
+   * @throws IllegalArgumentException if upperBound is null
+   */
+  public <T extends Number> Validator lessThan(
+      T value, T upperBound, Supplier<String> messageSupplier) {
+    return lessThanInternal(value, upperBound, () -> createError(messageSupplier));
+  }
+
+  /**
+   * Validates that the specified numeric value is less than the given bound (exclusive).
+   *
+   * @param <T> the type of the numeric value
+   * @param value the numeric value to check
+   * @param upperBound the bound (exclusive)
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is null or not less than upperBound and fail-fast is enabled
+   * @throws IllegalArgumentException if upperBound is null
+   */
+  public <T extends Number> Validator lessThan(T value, T upperBound) {
+    return lessThan(value, upperBound, (String) null);
+  }
+
+  private <T extends Number> Validator lessThanInternal(
+      T value, T upperBound, Supplier<ValidationError> errorSupplier) {
+    if (upperBound == null) {
+      throw new IllegalArgumentException("upperBound cannot be null");
+    }
+
+    return assertFalseInternal(value == null || isLessOrEqual(upperBound, value), errorSupplier);
   }
 
   // ========================================
@@ -508,7 +656,7 @@ public class Validator {
   }
 
   private Validator isPositiveInternal(Number value, Supplier<ValidationError> errorSupplier) {
-    return assertFalseInternal(value == null || value.doubleValue() <= 0, errorSupplier);
+    return assertFalseInternal(value == null || isLessOrEqual(value, 0), errorSupplier);
   }
 
   /**
@@ -550,7 +698,7 @@ public class Validator {
   }
 
   private Validator isNegativeInternal(Number value, Supplier<ValidationError> errorSupplier) {
-    return assertFalseInternal(value == null || value.doubleValue() >= 0, errorSupplier);
+    return assertFalseInternal(value == null || isLessOrEqual(0, value), errorSupplier);
   }
 
   /**
@@ -592,7 +740,7 @@ public class Validator {
   }
 
   private Validator isNonNegativeInternal(Number value, Supplier<ValidationError> errorSupplier) {
-    return assertFalseInternal(value == null || value.doubleValue() < 0, errorSupplier);
+    return assertFalseInternal(value == null || isLess(value, 0), errorSupplier);
   }
 
   /**
@@ -634,7 +782,7 @@ public class Validator {
   }
 
   private Validator isNonPositiveInternal(Number value, Supplier<ValidationError> errorSupplier) {
-    return assertFalseInternal(value == null || value.doubleValue() > 0, errorSupplier);
+    return assertFalseInternal(value == null || isLess(0, value), errorSupplier);
   }
 
   // ========================================
@@ -1116,6 +1264,38 @@ public class Validator {
         value == null || value.size() < minSize || value.size() > maxSize, errorSupplier);
   }
 
+  /**
+   * Validates that the specified collection is not null and contains no null items. Every null is
+   * reported under its own name, for example {@code members[1]}. A valid collection can be passed
+   * to {@code List.copyOf}.
+   *
+   * @param value the collection to check
+   * @param name the parameter name for error messages
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is null or contains null and fail-fast is enabled
+   */
+  public Validator noNulls(Collection<?> value, String name) {
+    notNull(value, name);
+    return nullOrNoNulls(value, name);
+  }
+
+  /**
+   * Validates that the specified map is not null and contains no null keys or null values. Every
+   * null is reported under its own name, for example {@code labels.env}. A valid map can be passed
+   * to {@code Map.copyOf}.
+   *
+   * @param value the map to check
+   * @param name the parameter name for error messages
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is null or contains null and fail-fast is enabled
+   */
+  public Validator noNulls(Map<?, ?> value, String name) {
+    notNull(value, name);
+    return nullOrNoNulls(value, name);
+  }
+
   // ========================================
   // Null-Tolerant Range Methods
   // ========================================
@@ -1186,9 +1366,7 @@ public class Validator {
     }
 
     return assertFalseInternal(
-        value != null
-            && (value.doubleValue() < min.doubleValue() || value.doubleValue() > max.doubleValue()),
-        errorSupplier);
+        value != null && (isLess(value, min) || isLess(max, value)), errorSupplier);
   }
 
   /**
@@ -1255,8 +1433,7 @@ public class Validator {
       throw new IllegalArgumentException("minValue cannot be null");
     }
 
-    return assertFalseInternal(
-        value != null && value.doubleValue() < minValue.doubleValue(), errorSupplier);
+    return assertFalseInternal(value != null && isLess(value, minValue), errorSupplier);
   }
 
   /**
@@ -1320,8 +1497,127 @@ public class Validator {
       throw new IllegalArgumentException("maxValue cannot be null");
     }
 
-    return assertFalseInternal(
-        value != null && value.doubleValue() > maxValue.doubleValue(), errorSupplier);
+    return assertFalseInternal(value != null && isLess(maxValue, value), errorSupplier);
+  }
+
+  /**
+   * Validates that the specified numeric value is null or greater than the given bound (exclusive).
+   *
+   * @param <T> the type of the numeric value
+   * @param value the numeric value to check (can be null)
+   * @param lowerBound the bound (exclusive)
+   * @param name the parameter name for error messages
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is not null and not greater than lowerBound and fail-fast is enabled
+   * @throws IllegalArgumentException if lowerBound is null
+   */
+  public <T extends Number> Validator nullOrGreaterThan(T value, T lowerBound, String name) {
+    return nullOrGreaterThanInternal(
+        value,
+        lowerBound,
+        () -> createError(name, String.format("must be null or greater than %s", lowerBound)));
+  }
+
+  /**
+   * Validates that the specified numeric value is null or greater than the given bound (exclusive).
+   *
+   * @param <T> the type of the numeric value
+   * @param value the numeric value to check (can be null)
+   * @param lowerBound the bound (exclusive)
+   * @param messageSupplier supplier for the error message if the validation fails
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is not null and not greater than lowerBound and fail-fast is enabled
+   * @throws IllegalArgumentException if lowerBound is null
+   */
+  public <T extends Number> Validator nullOrGreaterThan(
+      T value, T lowerBound, Supplier<String> messageSupplier) {
+    return nullOrGreaterThanInternal(value, lowerBound, () -> createError(messageSupplier));
+  }
+
+  /**
+   * Validates that the specified numeric value is null or greater than the given bound (exclusive).
+   *
+   * @param <T> the type of the numeric value
+   * @param value the numeric value to check (can be null)
+   * @param lowerBound the bound (exclusive)
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is not null and not greater than lowerBound and fail-fast is enabled
+   * @throws IllegalArgumentException if lowerBound is null
+   */
+  public <T extends Number> Validator nullOrGreaterThan(T value, T lowerBound) {
+    return nullOrGreaterThan(value, lowerBound, (String) null);
+  }
+
+  private <T extends Number> Validator nullOrGreaterThanInternal(
+      T value, T lowerBound, Supplier<ValidationError> errorSupplier) {
+    if (lowerBound == null) {
+      throw new IllegalArgumentException("lowerBound cannot be null");
+    }
+
+    return assertFalseInternal(value != null && isLessOrEqual(value, lowerBound), errorSupplier);
+  }
+
+  /**
+   * Validates that the specified numeric value is null or less than the given bound (exclusive).
+   *
+   * @param <T> the type of the numeric value
+   * @param value the numeric value to check (can be null)
+   * @param upperBound the bound (exclusive)
+   * @param name the parameter name for error messages
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is not null and not less than upperBound and fail-fast is enabled
+   * @throws IllegalArgumentException if upperBound is null
+   */
+  public <T extends Number> Validator nullOrLessThan(T value, T upperBound, String name) {
+    return nullOrLessThanInternal(
+        value,
+        upperBound,
+        () -> createError(name, String.format("must be null or less than %s", upperBound)));
+  }
+
+  /**
+   * Validates that the specified numeric value is null or less than the given bound (exclusive).
+   *
+   * @param <T> the type of the numeric value
+   * @param value the numeric value to check (can be null)
+   * @param upperBound the bound (exclusive)
+   * @param messageSupplier supplier for the error message if the validation fails
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is not null and not less than upperBound and fail-fast is enabled
+   * @throws IllegalArgumentException if upperBound is null
+   */
+  public <T extends Number> Validator nullOrLessThan(
+      T value, T upperBound, Supplier<String> messageSupplier) {
+    return nullOrLessThanInternal(value, upperBound, () -> createError(messageSupplier));
+  }
+
+  /**
+   * Validates that the specified numeric value is null or less than the given bound (exclusive).
+   *
+   * @param <T> the type of the numeric value
+   * @param value the numeric value to check (can be null)
+   * @param upperBound the bound (exclusive)
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is not null and not less than upperBound and fail-fast is enabled
+   * @throws IllegalArgumentException if upperBound is null
+   */
+  public <T extends Number> Validator nullOrLessThan(T value, T upperBound) {
+    return nullOrLessThan(value, upperBound, (String) null);
+  }
+
+  private <T extends Number> Validator nullOrLessThanInternal(
+      T value, T upperBound, Supplier<ValidationError> errorSupplier) {
+    if (upperBound == null) {
+      throw new IllegalArgumentException("upperBound cannot be null");
+    }
+
+    return assertFalseInternal(value != null && isLessOrEqual(upperBound, value), errorSupplier);
   }
 
   // ========================================
@@ -1371,7 +1667,7 @@ public class Validator {
 
   private Validator nullOrIsPositiveInternal(
       Number value, Supplier<ValidationError> errorSupplier) {
-    return assertFalseInternal(value != null && value.doubleValue() <= 0, errorSupplier);
+    return assertFalseInternal(value != null && isLessOrEqual(value, 0), errorSupplier);
   }
 
   /**
@@ -1417,7 +1713,7 @@ public class Validator {
 
   private Validator nullOrIsNegativeInternal(
       Number value, Supplier<ValidationError> errorSupplier) {
-    return assertFalseInternal(value != null && value.doubleValue() >= 0, errorSupplier);
+    return assertFalseInternal(value != null && isLessOrEqual(0, value), errorSupplier);
   }
 
   /**
@@ -1464,7 +1760,7 @@ public class Validator {
 
   private Validator nullOrIsNonNegativeInternal(
       Number value, Supplier<ValidationError> errorSupplier) {
-    return assertFalseInternal(value != null && value.doubleValue() < 0, errorSupplier);
+    return assertFalseInternal(value != null && isLess(value, 0), errorSupplier);
   }
 
   /**
@@ -1511,7 +1807,7 @@ public class Validator {
 
   private Validator nullOrIsNonPositiveInternal(
       Number value, Supplier<ValidationError> errorSupplier) {
-    return assertFalseInternal(value != null && value.doubleValue() > 0, errorSupplier);
+    return assertFalseInternal(value != null && isLess(0, value), errorSupplier);
   }
 
   // ========================================
@@ -2033,5 +2329,109 @@ public class Validator {
 
     return assertFalseInternal(
         value != null && (value.size() < minSize || value.size() > maxSize), errorSupplier);
+  }
+
+  /**
+   * Validates that the specified collection is null or contains no null items. Every null is
+   * reported under its own name, for example {@code members[1]}. A valid collection can be passed
+   * to {@code List.copyOf}.
+   *
+   * @param value the collection to check (can be null)
+   * @param name the parameter name for error messages
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value contains null and fail-fast is enabled
+   */
+  public Validator nullOrNoNulls(Collection<?> value, String name) {
+    if (value != null) {
+      addNullItems(value, name);
+    }
+
+    return this;
+  }
+
+  /**
+   * Validates that the specified map is null or contains no null keys or null values. Every null is
+   * reported under its own name, for example {@code labels.env}. A valid map can be passed to
+   * {@code Map.copyOf}.
+   *
+   * @param value the map to check (can be null)
+   * @param name the parameter name for error messages
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value contains null and fail-fast is enabled
+   */
+  public Validator nullOrNoNulls(Map<?, ?> value, String name) {
+    if (value != null) {
+      addNullItems(value, name);
+    }
+
+    return this;
+  }
+
+  private void addNullItems(Collection<?> value, String name) {
+    var index = 0;
+    for (var item : value) {
+      notNull(item, itemName(name, index++));
+    }
+  }
+
+  private void addNullItems(Map<?, ?> value, String name) {
+    value.forEach(
+        (key, item) -> {
+          assertTrue(key != null, name, "must not contain a null key");
+          if (key != null) {
+            notNull(item, itemName(name, key));
+          }
+        });
+  }
+
+  static String itemName(String name, int index) {
+    return (name == null ? "" : name) + "[" + index + "]";
+  }
+
+  static String itemName(String name, Object key) {
+    return name == null ? String.valueOf(key) : name + "." + key;
+  }
+
+  // ========================================
+  // Number Comparison
+  // ========================================
+
+  private static boolean isLess(Number a, Number b) {
+    return isExact(a) && isExact(b) ? compareExact(a, b) < 0 : a.doubleValue() < b.doubleValue();
+  }
+
+  private static boolean isLessOrEqual(Number a, Number b) {
+    return isExact(a) && isExact(b) ? compareExact(a, b) <= 0 : a.doubleValue() <= b.doubleValue();
+  }
+
+  private static int compareExact(Number a, Number b) {
+    return isLong(a) && isLong(b)
+        ? Long.compare(a.longValue(), b.longValue())
+        : toBigDecimal(a).compareTo(toBigDecimal(b));
+  }
+
+  private static boolean isExact(Number value) {
+    return isLong(value) || value instanceof BigDecimal || value instanceof BigInteger;
+  }
+
+  private static boolean isLong(Number value) {
+    return value instanceof Integer
+        || value instanceof Long
+        || value instanceof Short
+        || value instanceof Byte
+        || value instanceof AtomicInteger
+        || value instanceof AtomicLong;
+  }
+
+  private static BigDecimal toBigDecimal(Number value) {
+    if (value instanceof BigDecimal) {
+      return (BigDecimal) value;
+    }
+
+    return value instanceof BigInteger
+        ? new BigDecimal((BigInteger) value)
+        : BigDecimal.valueOf(value.longValue());
   }
 }

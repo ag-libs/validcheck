@@ -103,6 +103,8 @@ ValidCheck.check()
 .isNonPositive(number, "field")     // <= 0 (includes zero)
 .min(number, minValue, "field")     // >= minValue (single bound)
 .max(number, maxValue, "field")     // <= maxValue (single bound)
+.greaterThan(number, bound, "field") // > bound (exclusive)
+.lessThan(number, bound, "field")    // < bound (exclusive)
 
 // String validation
 .hasLength(text, min, max, "field")
@@ -111,13 +113,17 @@ ValidCheck.check()
 // Collection validation
 .hasSize(collection, min, max, "field")
 .notEmpty(collection, "field")
+.noNulls(collection, "field")       // not null and no null items
+.each(collection, "field", check)   // batch only, checks every item
 
 // Assertions
 .assertTrue(condition, "message")
 .assertFalse(condition, "message")
+.assertTrue(condition, "field", "message")
+.assertFalse(condition, "field", "message")
 ```
 
-Each validation method has three overloads:
+Validation methods have three overloads, except `noNulls()`, `each()` and assertions:
 - Named: `.notNull(value, "fieldName")`
 - Message supplier: `.notNull(value, () -> "custom message")`
 - Parameter-less: `.notNull(value)` - uses "parameter" as field name
@@ -187,6 +193,28 @@ Available conditional methods:
 - `nullOrIsNonNegative()` / `nullOrIsNonPositive()` - Sign validation (includes zero)
 - `nullOrMatches()` - Pattern matching
 - `nullOrMin()` / `nullOrMax()` - Single-bound validation
+- `nullOrGreaterThan()` / `nullOrLessThan()` - Exclusive single-bound validation
+- `nullOrNoNulls()` - Collection, Map variants
+- `nullOrEach()` - Collection, Map variants
+
+### Validating Collection Items
+
+`noNulls()` checks that a collection or map is present and contains no nulls, so it can be passed
+to `List.copyOf()` or `Map.copyOf()`. `each()` applies a check to every item. Errors name the exact
+item, such as `tags[2]` or `labels.env`:
+
+```java
+public record Team(List<User> members, List<String> tags) {
+    public Team {
+        ValidCheck.check()
+            .noNulls(members, "members")
+            .nullOrEach(tags, "tags", (v, tag, name) -> v.hasLength(tag, 1, 20, name))
+            .validate();
+        members = List.copyOf(members);
+        tags = tags == null ? null : List.copyOf(tags);
+    }
+}
+```
 
 ### Message Suppliers
 
