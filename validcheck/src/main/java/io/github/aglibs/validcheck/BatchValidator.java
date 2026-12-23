@@ -419,6 +419,16 @@ public class BatchValidator extends Validator {
   }
 
   @Override
+  public BatchValidator containsPattern(String value, String regex, String name) {
+    return (BatchValidator) super.containsPattern(value, regex, name);
+  }
+
+  @Override
+  public BatchValidator containsPattern(String value, Pattern regex, String name) {
+    return (BatchValidator) super.containsPattern(value, regex, name);
+  }
+
+  @Override
   public BatchValidator matches(String value, String regex, String name) {
     return (BatchValidator) super.matches(value, regex, name);
   }
@@ -600,6 +610,16 @@ public class BatchValidator extends Validator {
   @Override
   public BatchValidator nullOrIsNegative(Number value) {
     return (BatchValidator) super.nullOrIsNegative(value);
+  }
+
+  @Override
+  public BatchValidator nullOrContainsPattern(String value, String regex, String name) {
+    return (BatchValidator) super.nullOrContainsPattern(value, regex, name);
+  }
+
+  @Override
+  public BatchValidator nullOrContainsPattern(String value, Pattern regex, String name) {
+    return (BatchValidator) super.nullOrContainsPattern(value, regex, name);
   }
 
   @Override

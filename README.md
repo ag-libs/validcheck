@@ -108,7 +108,8 @@ ValidCheck.check()
 
 // String validation
 .hasLength(text, min, max, "field")
-.matches(text, pattern, "field")
+.matches(text, pattern, "field")          // whole value
+.containsPattern(text, pattern, "field")  // match anywhere in the value
 
 // Collection validation
 .hasSize(collection, min, max, "field")
@@ -123,7 +124,7 @@ ValidCheck.check()
 .assertFalse(condition, "field", "message")
 ```
 
-Validation methods have three overloads, except `noNulls()`, `each()` and assertions:
+Validation methods have three overloads, except `noNulls()`, `each()`, `containsPattern()` and assertions:
 - Named: `.notNull(value, "fieldName")`
 - Message supplier: `.notNull(value, () -> "custom message")`
 - Parameter-less: `.notNull(value)` - uses "parameter" as field name
@@ -192,6 +193,7 @@ Available conditional methods:
 - `nullOrIsPositive()` / `nullOrIsNegative()` - Sign validation
 - `nullOrIsNonNegative()` / `nullOrIsNonPositive()` - Sign validation (includes zero)
 - `nullOrMatches()` - Pattern matching
+- `nullOrContainsPattern()` - Pattern found anywhere in the value
 - `nullOrMin()` / `nullOrMax()` - Single-bound validation
 - `nullOrGreaterThan()` / `nullOrLessThan()` - Exclusive single-bound validation
 - `nullOrNoNulls()` - Collection, Map variants

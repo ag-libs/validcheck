@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 class OpenApiValidationsTest {
@@ -273,5 +274,54 @@ class OpenApiValidationsTest {
     source.clear();
 
     assertThat(copy).containsExactly("a");
+  }
+
+  @Test
+  void containsPatternFindsMatchAnywhere() {
+    var digits = Pattern.compile("[0-9]+");
+
+    assertThat(
+            ValidCheck.check()
+                .containsPattern("ab12", "[0-9]+", "code")
+                .containsPattern("ab12", digits, "code")
+                .nullOrContainsPattern("ab12", "[0-9]+", "code")
+                .nullOrContainsPattern("ab12", digits, "code")
+                .nullOrContainsPattern(null, "[0-9]+", "code")
+                .nullOrContainsPattern(null, digits, "code")
+                .getErrors())
+        .isEmpty();
+    assertThat(ValidCheck.check().matches("ab12", "[0-9]+", "code").isValid()).isFalse();
+  }
+
+  @Test
+  void containsPatternReportsMissingMatch() {
+    var digits = Pattern.compile("[0-9]+");
+    var required = error("code", "must match pattern '[0-9]+'");
+    var optional = error("code", "must be null or match pattern '[0-9]+'");
+
+    assertThat(
+            ValidCheck.check()
+                .containsPattern("ab", "[0-9]+", "code")
+                .containsPattern("ab", digits, "code")
+                .containsPattern(null, "[0-9]+", "code")
+                .containsPattern(null, digits, "code")
+                .nullOrContainsPattern("ab", "[0-9]+", "code")
+                .nullOrContainsPattern("ab", digits, "code")
+                .getErrors())
+        .containsExactly(required, required, required, required, optional, optional);
+  }
+
+  @Test
+  void containsPatternRejectsNullRegex() {
+    var validator = ValidCheck.check();
+
+    assertThatThrownBy(() -> validator.containsPattern("a", (String) null, "code"))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> validator.containsPattern("a", (Pattern) null, "code"))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> validator.nullOrContainsPattern("a", (String) null, "code"))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> validator.nullOrContainsPattern("a", (Pattern) null, "code"))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 }

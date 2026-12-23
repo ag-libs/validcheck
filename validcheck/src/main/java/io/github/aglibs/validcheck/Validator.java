@@ -941,7 +941,7 @@ public class Validator {
   }
 
   /**
-   * Validates that the specified string matches the given regular expression pattern.
+   * Validates that the whole of the specified string matches the given regular expression pattern.
    *
    * @param value the string value to check
    * @param regex the regular expression pattern to match against
@@ -957,7 +957,7 @@ public class Validator {
   }
 
   /**
-   * Validates that the specified string matches the given regular expression pattern.
+   * Validates that the whole of the specified string matches the given regular expression pattern.
    *
    * @param value the string value to check
    * @param regex the regular expression pattern to match against
@@ -972,7 +972,7 @@ public class Validator {
   }
 
   /**
-   * Validates that the specified string matches the given regular expression pattern.
+   * Validates that the whole of the specified string matches the given regular expression pattern.
    *
    * @param value the string value to check
    * @param regex the regular expression pattern to match against
@@ -987,16 +987,12 @@ public class Validator {
 
   private Validator matchesInternal(
       String value, String regex, Supplier<ValidationError> errorSupplier) {
-    if (regex == null) {
-      throw new IllegalArgumentException("regex pattern cannot be null");
-    }
-
-    return matchesInternal(
-        value, PATTERN_CACHE.computeIfAbsent(regex, k -> Pattern.compile(regex)), errorSupplier);
+    return matchesInternal(value, compile(regex), errorSupplier);
   }
 
   /**
-   * Validates that the specified string matches the given compiled regular expression pattern.
+   * Validates that the whole of the specified string matches the given compiled regular expression
+   * pattern.
    *
    * @param value the string value to check
    * @param regex the compiled regular expression pattern to match against
@@ -1014,7 +1010,8 @@ public class Validator {
   }
 
   /**
-   * Validates that the specified string matches the given compiled regular expression pattern.
+   * Validates that the whole of the specified string matches the given compiled regular expression
+   * pattern.
    *
    * @param value the string value to check
    * @param regex the compiled regular expression pattern to match against
@@ -1029,7 +1026,8 @@ public class Validator {
   }
 
   /**
-   * Validates that the specified string matches the given compiled regular expression pattern.
+   * Validates that the whole of the specified string matches the given compiled regular expression
+   * pattern.
    *
    * @param value the string value to check
    * @param regex the compiled regular expression pattern to match against
@@ -1048,6 +1046,58 @@ public class Validator {
       throw new IllegalArgumentException("regex pattern cannot be null");
     }
     return assertFalseInternal(value == null || !regex.matcher(value).matches(), errorSupplier);
+  }
+
+  /**
+   * Validates that the specified string contains a match of the given regular expression.
+   *
+   * <p>The match can be anywhere in the value, as with {@link java.util.regex.Matcher#find()}. Use
+   * {@link #matches(String, String, String)} to match the whole value. As usual in Java, {@code $}
+   * also matches just before a final line break.
+   *
+   * @param value the string value to check
+   * @param regex the regular expression to search for
+   * @param name the parameter name for error messages
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is null or contains no match and fail-fast is enabled
+   * @throws IllegalArgumentException if regex is null
+   */
+  public Validator containsPattern(String value, String regex, String name) {
+    return containsPattern(value, compile(regex), name);
+  }
+
+  /**
+   * Validates that the specified string contains a match of the given compiled regular expression.
+   *
+   * <p>The match can be anywhere in the value, as with {@link java.util.regex.Matcher#find()}. Use
+   * {@link #matches(String, Pattern, String)} to match the whole value. As usual in Java, {@code $}
+   * also matches just before a final line break.
+   *
+   * @param value the string value to check
+   * @param regex the compiled regular expression to search for
+   * @param name the parameter name for error messages
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is null or contains no match and fail-fast is enabled
+   * @throws IllegalArgumentException if regex is null
+   */
+  public Validator containsPattern(String value, Pattern regex, String name) {
+    if (regex == null) {
+      throw new IllegalArgumentException("regex pattern cannot be null");
+    }
+
+    return assertFalseInternal(
+        value == null || !regex.matcher(value).find(),
+        () -> createError(name, String.format("must match pattern '%s'", regex.pattern())));
+  }
+
+  private static Pattern compile(String regex) {
+    if (regex == null) {
+      throw new IllegalArgumentException("regex pattern cannot be null");
+    }
+
+    return PATTERN_CACHE.computeIfAbsent(regex, Pattern::compile);
   }
 
   // ========================================
@@ -1977,8 +2027,9 @@ public class Validator {
   }
 
   /**
-   * Validates that the specified string is null or matches the given regular expression pattern.
-   * This method passes validation if the value is null OR if it matches the pattern.
+   * Validates that the specified string is null or, as a whole, matches the given regular
+   * expression pattern. This method passes validation if the value is null OR if it matches the
+   * pattern.
    *
    * @param value the string value to check (can be null)
    * @param regex the regular expression pattern to match against
@@ -1996,8 +2047,9 @@ public class Validator {
   }
 
   /**
-   * Validates that the specified string is null or matches the given regular expression pattern.
-   * This method passes validation if the value is null OR if it matches the pattern.
+   * Validates that the specified string is null or, as a whole, matches the given regular
+   * expression pattern. This method passes validation if the value is null OR if it matches the
+   * pattern.
    *
    * @param value the string value to check (can be null)
    * @param regex the regular expression pattern to match against
@@ -2012,8 +2064,9 @@ public class Validator {
   }
 
   /**
-   * Validates that the specified string is null or matches the given regular expression pattern.
-   * This method passes validation if the value is null OR if it matches the pattern.
+   * Validates that the specified string is null or, as a whole, matches the given regular
+   * expression pattern. This method passes validation if the value is null OR if it matches the
+   * pattern.
    *
    * @param value the string value to check (can be null)
    * @param regex the regular expression pattern to match against
@@ -2028,17 +2081,13 @@ public class Validator {
 
   private Validator nullOrMatchesInternal(
       String value, String regex, Supplier<ValidationError> errorSupplier) {
-    if (regex == null) {
-      throw new IllegalArgumentException("regex pattern cannot be null");
-    }
-
-    return nullOrMatchesInternal(
-        value, PATTERN_CACHE.computeIfAbsent(regex, k -> Pattern.compile(regex)), errorSupplier);
+    return nullOrMatchesInternal(value, compile(regex), errorSupplier);
   }
 
   /**
-   * Validates that the specified string is null or matches the given compiled regular expression
-   * pattern. This method passes validation if the value is null OR if it matches the pattern.
+   * Validates that the specified string is null or, as a whole, matches the given compiled regular
+   * expression pattern. This method passes validation if the value is null OR if it matches the
+   * pattern.
    *
    * @param value the string value to check (can be null)
    * @param regex the compiled regular expression pattern to match against
@@ -2058,8 +2107,9 @@ public class Validator {
   }
 
   /**
-   * Validates that the specified string is null or matches the given compiled regular expression
-   * pattern. This method passes validation if the value is null OR if it matches the pattern.
+   * Validates that the specified string is null or, as a whole, matches the given compiled regular
+   * expression pattern. This method passes validation if the value is null OR if it matches the
+   * pattern.
    *
    * @param value the string value to check (can be null)
    * @param regex the compiled regular expression pattern to match against
@@ -2074,8 +2124,9 @@ public class Validator {
   }
 
   /**
-   * Validates that the specified string is null or matches the given compiled regular expression
-   * pattern. This method passes validation if the value is null OR if it matches the pattern.
+   * Validates that the specified string is null or, as a whole, matches the given compiled regular
+   * expression pattern. This method passes validation if the value is null OR if it matches the
+   * pattern.
    *
    * @param value the string value to check (can be null)
    * @param regex the compiled regular expression pattern to match against
@@ -2094,6 +2145,54 @@ public class Validator {
       throw new IllegalArgumentException("regex pattern cannot be null");
     }
     return assertFalseInternal(value != null && !regex.matcher(value).matches(), errorSupplier);
+  }
+
+  /**
+   * Validates that the specified string is null or contains a match of the given regular
+   * expression.
+   *
+   * <p>The match can be anywhere in the value, as with {@link java.util.regex.Matcher#find()}. Use
+   * {@link #nullOrMatches(String, String, String)} to match the whole value. As usual in Java,
+   * {@code $} also matches just before a final line break.
+   *
+   * @param value the string value to check (can be null)
+   * @param regex the regular expression to search for
+   * @param name the parameter name for error messages
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is not null and contains no match and fail-fast is enabled
+   * @throws IllegalArgumentException if regex is null
+   */
+  public Validator nullOrContainsPattern(String value, String regex, String name) {
+    return nullOrContainsPattern(value, compile(regex), name);
+  }
+
+  /**
+   * Validates that the specified string is null or contains a match of the given compiled regular
+   * expression.
+   *
+   * <p>The match can be anywhere in the value, as with {@link java.util.regex.Matcher#find()}. Use
+   * {@link #nullOrMatches(String, Pattern, String)} to match the whole value. As usual in Java,
+   * {@code $} also matches just before a final line break.
+   *
+   * @param value the string value to check (can be null)
+   * @param regex the compiled regular expression to search for
+   * @param name the parameter name for error messages
+   * @return this validator instance for method chaining
+   * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
+   *     value is not null and contains no match and fail-fast is enabled
+   * @throws IllegalArgumentException if regex is null
+   */
+  public Validator nullOrContainsPattern(String value, Pattern regex, String name) {
+    if (regex == null) {
+      throw new IllegalArgumentException("regex pattern cannot be null");
+    }
+
+    return assertFalseInternal(
+        value != null && !regex.matcher(value).find(),
+        () ->
+            createError(
+                name, String.format("must be null or match pattern '%s'", regex.pattern())));
   }
 
   // ========================================
