@@ -328,6 +328,16 @@ public class BatchValidator extends Validator {
   }
 
   @Override
+  public BatchValidator containsPattern(String value, String regex, String name) {
+    return (BatchValidator) super.containsPattern(value, regex, name);
+  }
+
+  @Override
+  public BatchValidator containsPattern(String value, Pattern regex, String name) {
+    return (BatchValidator) super.containsPattern(value, regex, name);
+  }
+
+  @Override
   public BatchValidator matches(String value, String regex, String name) {
     return (BatchValidator) super.matches(value, regex, name);
   }
@@ -512,6 +522,16 @@ public class BatchValidator extends Validator {
   }
 
   @Override
+  public BatchValidator nullOrContainsPattern(String value, String regex, String name) {
+    return (BatchValidator) super.nullOrContainsPattern(value, regex, name);
+  }
+
+  @Override
+  public BatchValidator nullOrContainsPattern(String value, Pattern regex, String name) {
+    return (BatchValidator) super.nullOrContainsPattern(value, regex, name);
+  }
+
+  @Override
   public BatchValidator nullOrMatches(String value, String regex, String name) {
     return (BatchValidator) super.nullOrMatches(value, regex, name);
   }
@@ -680,5 +700,99 @@ public class BatchValidator extends Validator {
   @Override
   public BatchValidator isNull(Object value) {
     return (BatchValidator) super.isNull(value);
+  }
+
+  @Override
+  public BatchValidator assertTrue(boolean condition, String name, String message) {
+    return (BatchValidator) super.assertTrue(condition, name, message);
+  }
+
+  @Override
+  public BatchValidator assertFalse(boolean condition, String name, String message) {
+    return (BatchValidator) super.assertFalse(condition, name, message);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator greaterThan(T value, T lowerBound, String name) {
+    return (BatchValidator) super.greaterThan(value, lowerBound, name);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator greaterThan(
+      T value, T lowerBound, Supplier<String> messageSupplier) {
+    return (BatchValidator) super.greaterThan(value, lowerBound, messageSupplier);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator greaterThan(T value, T lowerBound) {
+    return (BatchValidator) super.greaterThan(value, lowerBound);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator lessThan(T value, T upperBound, String name) {
+    return (BatchValidator) super.lessThan(value, upperBound, name);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator lessThan(
+      T value, T upperBound, Supplier<String> messageSupplier) {
+    return (BatchValidator) super.lessThan(value, upperBound, messageSupplier);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator lessThan(T value, T upperBound) {
+    return (BatchValidator) super.lessThan(value, upperBound);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator nullOrGreaterThan(T value, T lowerBound, String name) {
+    return (BatchValidator) super.nullOrGreaterThan(value, lowerBound, name);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator nullOrGreaterThan(
+      T value, T lowerBound, Supplier<String> messageSupplier) {
+    return (BatchValidator) super.nullOrGreaterThan(value, lowerBound, messageSupplier);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator nullOrGreaterThan(T value, T lowerBound) {
+    return (BatchValidator) super.nullOrGreaterThan(value, lowerBound);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator nullOrLessThan(T value, T upperBound, String name) {
+    return (BatchValidator) super.nullOrLessThan(value, upperBound, name);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator nullOrLessThan(
+      T value, T upperBound, Supplier<String> messageSupplier) {
+    return (BatchValidator) super.nullOrLessThan(value, upperBound, messageSupplier);
+  }
+
+  @Override
+  public <T extends Number> BatchValidator nullOrLessThan(T value, T upperBound) {
+    return (BatchValidator) super.nullOrLessThan(value, upperBound);
+  }
+
+  @Override
+  public BatchValidator noNulls(Collection<?> value, String name) {
+    return (BatchValidator) super.noNulls(value, name);
+  }
+
+  @Override
+  public BatchValidator noNulls(Map<?, ?> value, String name) {
+    return (BatchValidator) super.noNulls(value, name);
+  }
+
+  @Override
+  public BatchValidator nullOrNoNulls(Collection<?> value, String name) {
+    return (BatchValidator) super.nullOrNoNulls(value, name);
+  }
+
+  @Override
+  public BatchValidator nullOrNoNulls(Map<?, ?> value, String name) {
+    return (BatchValidator) super.nullOrNoNulls(value, name);
   }
 }

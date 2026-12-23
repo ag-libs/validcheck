@@ -103,21 +103,27 @@ ValidCheck.check()
 .isNonPositive(number, "field")     // <= 0 (includes zero)
 .min(number, minValue, "field")     // >= minValue (single bound)
 .max(number, maxValue, "field")     // <= maxValue (single bound)
+.greaterThan(number, bound, "field") // > bound (exclusive)
+.lessThan(number, bound, "field")    // < bound (exclusive)
 
 // String validation
 .hasLength(text, min, max, "field")
-.matches(text, pattern, "field")
+.matches(text, pattern, "field")          // whole value
+.containsPattern(text, pattern, "field")  // match anywhere in the value
 
 // Collection validation
 .hasSize(collection, min, max, "field")
 .notEmpty(collection, "field")
+.noNulls(collection, "field")       // not null and no null items
 
 // Assertions
 .assertTrue(condition, "message")
 .assertFalse(condition, "message")
+.assertTrue(condition, "field", "message")
+.assertFalse(condition, "field", "message")
 ```
 
-Each validation method has three overloads:
+Validation methods have three overloads, except `noNulls()`, `containsPattern()` and assertions:
 - Named: `.notNull(value, "fieldName")`
 - Message supplier: `.notNull(value, () -> "custom message")`
 - Parameter-less: `.notNull(value)` - uses "parameter" as field name
@@ -186,7 +192,29 @@ Available conditional methods:
 - `nullOrIsPositive()` / `nullOrIsNegative()` - Sign validation
 - `nullOrIsNonNegative()` / `nullOrIsNonPositive()` - Sign validation (includes zero)
 - `nullOrMatches()` - Pattern matching
+- `nullOrContainsPattern()` - Pattern found anywhere in the value
 - `nullOrMin()` / `nullOrMax()` - Single-bound validation
+- `nullOrGreaterThan()` / `nullOrLessThan()` - Exclusive single-bound validation
+- `nullOrNoNulls()` - Collection, Map variants
+
+### Rejecting Null Items
+
+`noNulls()` checks that a collection or map is present and contains no nulls, so it can be passed
+to `List.copyOf()` or `Map.copyOf()`. Errors name the exact item of a collection, such as
+`members[1]`. For maps they name only the map, because keys can be user input:
+
+```java
+public record Team(List<User> members, List<String> tags) {
+    public Team {
+        ValidCheck.check()
+            .noNulls(members, "members")
+            .nullOrNoNulls(tags, "tags")
+            .validate();
+        members = List.copyOf(members);
+        tags = tags == null ? null : List.copyOf(tags);
+    }
+}
+```
 
 ### Message Suppliers
 
