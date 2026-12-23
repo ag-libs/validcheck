@@ -134,7 +134,7 @@ public class BatchValidator extends Validator {
    * <pre>{@code
    * ValidCheck.check()
    *     .each(labels, "labels", (v, label, name) -> v.hasLength(label, 1, 20, name))
-   *     .validate(); // 'labels.env' must have length between 1 and 20
+   *     .validate(); // 'labels[*]' must have length between 1 and 20
    * }</pre>
    *
    * @param <T> the type of the values
@@ -181,7 +181,7 @@ public class BatchValidator extends Validator {
    * <pre>{@code
    * ValidCheck.check()
    *     .nullOrEach(labels, "labels", (v, label, name) -> v.hasLength(label, 1, 20, name))
-   *     .validate(); // 'labels.env' must have length between 1 and 20
+   *     .validate(); // 'labels[*]' must have length between 1 and 20
    * }</pre>
    *
    * @param <T> the type of the values
@@ -193,7 +193,7 @@ public class BatchValidator extends Validator {
   public <T> BatchValidator nullOrEach(
       Map<?, T> value, String name, ItemCheck<? super T> itemCheck) {
     if (value != null) {
-      value.forEach((key, item) -> itemCheck.check(this, item, itemName(name, key)));
+      value.forEach((key, item) -> itemCheck.check(this, item, mapValueName(name)));
     }
 
     return this;

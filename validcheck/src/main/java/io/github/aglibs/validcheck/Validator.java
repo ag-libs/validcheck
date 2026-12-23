@@ -550,7 +550,7 @@ public class Validator {
       throw new IllegalArgumentException("lowerBound cannot be null");
     }
 
-    return assertFalseInternal(value == null || isLessOrEqual(value, lowerBound), errorSupplier);
+    return assertFalseInternal(value == null || !isLess(lowerBound, value), errorSupplier);
   }
 
   /**
@@ -610,7 +610,7 @@ public class Validator {
       throw new IllegalArgumentException("upperBound cannot be null");
     }
 
-    return assertFalseInternal(value == null || isLessOrEqual(upperBound, value), errorSupplier);
+    return assertFalseInternal(value == null || !isLess(value, upperBound), errorSupplier);
   }
 
   // ========================================
@@ -1331,9 +1331,9 @@ public class Validator {
   }
 
   /**
-   * Validates that the specified map is not null and contains no null keys or null values. Every
-   * null is reported under its own name, for example {@code labels.env}. A valid map can be passed
-   * to {@code Map.copyOf}.
+   * Validates that the specified map is not null and contains no null keys or null values. The
+   * error does not say which key, because errors never include actual values. A valid map can be
+   * passed to {@code Map.copyOf}.
    *
    * @param value the map to check
    * @param name the parameter name for error messages
@@ -1607,7 +1607,7 @@ public class Validator {
       throw new IllegalArgumentException("lowerBound cannot be null");
     }
 
-    return assertFalseInternal(value != null && isLessOrEqual(value, lowerBound), errorSupplier);
+    return assertFalseInternal(value != null && !isLess(lowerBound, value), errorSupplier);
   }
 
   /**
@@ -1667,7 +1667,7 @@ public class Validator {
       throw new IllegalArgumentException("upperBound cannot be null");
     }
 
-    return assertFalseInternal(value != null && isLessOrEqual(upperBound, value), errorSupplier);
+    return assertFalseInternal(value != null && !isLess(value, upperBound), errorSupplier);
   }
 
   // ========================================
@@ -2450,9 +2450,9 @@ public class Validator {
   }
 
   /**
-   * Validates that the specified map is null or contains no null keys or null values. Every null is
-   * reported under its own name, for example {@code labels.env}. A valid map can be passed to
-   * {@code Map.copyOf}.
+   * Validates that the specified map is null or contains no null keys or null values. The error
+   * does not say which key, because errors never include actual values. A valid map can be passed
+   * to {@code Map.copyOf}.
    *
    * @param value the map to check (can be null)
    * @param name the parameter name for error messages
@@ -2476,21 +2476,20 @@ public class Validator {
   }
 
   private void addNullItems(Map<?, ?> value, String name) {
-    value.forEach(
-        (key, item) -> {
-          assertTrue(key != null, name, "must not contain a null key");
-          if (key != null) {
-            notNull(item, itemName(name, key));
-          }
-        });
+    // Not containsKey(null) or containsValue(null): immutable maps throw on them
+    assertTrue(
+        value.keySet().stream().allMatch(Objects::nonNull), name, "must not contain null keys");
+    assertTrue(
+        value.values().stream().allMatch(Objects::nonNull), name, "must not contain null values");
   }
 
   static String itemName(String name, int index) {
     return (name == null ? "" : name) + "[" + index + "]";
   }
 
-  static String itemName(String name, Object key) {
-    return name == null ? String.valueOf(key) : name + "." + key;
+  /** Leaves the key out, because keys can be user input and errors never include actual values. */
+  static String mapValueName(String name) {
+    return (name == null ? "" : name) + "[*]";
   }
 
   // ========================================

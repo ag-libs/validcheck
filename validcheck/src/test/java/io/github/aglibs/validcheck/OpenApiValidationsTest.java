@@ -63,8 +63,8 @@ class OpenApiValidationsTest {
         .containsExactly(
             error("tags[1]", "must not be null"),
             error("tags[3]", "must not be null"),
-            error("labels.env", "must not be null"),
-            error("keys", "must not contain a null key"),
+            error("labels", "must not contain null values"),
+            error("keys", "must not contain null keys"),
             error("list", "must not be null"),
             error("map", "must not be null"),
             error("[0]", "must not be null"));
@@ -91,7 +91,8 @@ class OpenApiValidationsTest {
             .nullOrNoNulls(Collections.singletonMap("k", null), "map");
 
     assertThat(validator.getErrors())
-        .containsExactly(error("list[0]", "must not be null"), error("map.k", "must not be null"));
+        .containsExactly(
+            error("list[0]", "must not be null"), error("map", "must not contain null values"));
   }
 
   @Test
@@ -117,7 +118,7 @@ class OpenApiValidationsTest {
         .containsExactly(
             error("tags[1]", "must have length between 1 and 5"),
             error("tags[2]", "must have length between 1 and 5"),
-            error("limits.cpu", "must be positive"),
+            error("limits[*]", "must be positive"),
             error("users[0]", "must not be null"));
   }
 
@@ -149,7 +150,7 @@ class OpenApiValidationsTest {
             error("list", "must not be null"),
             error("map", "must not be null"),
             error("counts[0]", "must be positive"),
-            error("sizes.a", "must be positive"));
+            error("sizes[*]", "must be positive"));
   }
 
   @Test
@@ -323,5 +324,35 @@ class OpenApiValidationsTest {
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> validator.nullOrContainsPattern("a", (Pattern) null, "code"))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void exclusiveBoundsRejectNaN() {
+    assertThat(
+            ValidCheck.check()
+                .greaterThan(Double.NaN, 0.0, "a")
+                .lessThan(Double.NaN, 0.0, "b")
+                .nullOrGreaterThan(Float.NaN, 0.0f, "c")
+                .nullOrLessThan(Float.NaN, 0.0f, "d")
+                .getErrors())
+        .extracting(ValidationError::field)
+        .containsExactly("a", "b", "c", "d");
+  }
+
+  @Test
+  void errorsNeverIncludeMapKeys() {
+    var secret = "user@example.com";
+    var validator =
+        ValidCheck.check()
+            .noNulls(Collections.singletonMap(secret, null), "labels")
+            .each(Map.of(secret, ""), "labels", BatchValidator::notEmpty)
+            .each(Map.of(secret, ""), null, BatchValidator::notEmpty);
+
+    assertThat(validator.getErrors())
+        .containsExactly(
+            error("labels", "must not contain null values"),
+            error("labels[*]", "must not be null or empty"),
+            error("[*]", "must not be null or empty"));
+    assertThatThrownBy(validator::validate).hasMessageNotContaining(secret);
   }
 }

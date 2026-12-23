@@ -203,7 +203,8 @@ Available conditional methods:
 
 `noNulls()` checks that a collection or map is present and contains no nulls, so it can be passed
 to `List.copyOf()` or `Map.copyOf()`. `each()` applies a check to every item. Errors name the exact
-item, such as `tags[2]` or `labels.env`:
+item of a collection, such as `tags[2]`. Map keys can be user input, so errors leave them out and use
+`labels[*]`:
 
 ```java
 public record Team(List<User> members, List<String> tags) {
