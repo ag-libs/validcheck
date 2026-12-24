@@ -23,11 +23,25 @@ confirm() {
   [[ "$reply" =~ ^([yY]|[yY][eE][sS])$ ]]
 }
 
+print_next_steps() {
+  echo "To publish $1:"
+  echo "  git push --atomic origin main $1"
+  echo "To undo it, while the release commit is the latest:"
+  echo "  git tag -d $1 && git reset --keep HEAD~1"
+}
+
 dry_run=0
-if [ "${1:-}" = "--dry-run" ]; then
-  dry_run=1
-  shift
-fi
+version=""
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry_run=1 ;;
+    -*) die "unknown option '$arg'" ;;
+    *)
+      [ -z "$version" ] || die "more than one version given: '$version' and '$arg'"
+      version="$arg"
+      ;;
+  esac
+done
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
@@ -41,12 +55,15 @@ git diff --quiet HEAD || die "working tree has uncommitted changes"
 
 git fetch --quiet --tags origin main || die "cannot fetch origin/main"
 read -r behind ahead < <(git rev-list --left-right --count origin/main...HEAD)
+pending="$(git tag --points-at HEAD --list 'v*' | sed -n '1p')"
+if [ "$ahead" -gt 0 ] && [ -n "$pending" ]; then
+  print_next_steps "$pending" >&2
+  die "${pending} is tagged but not pushed"
+fi
 [ "$ahead" -eq 0 ] || die "main has ${ahead} commit(s) not on origin: push them and let CI pass first"
 [ "$behind" -eq 0 ] || die "main is ${behind} commit(s) behind origin: pull first"
 
-if [ "$#" -ge 1 ]; then
-  version="$1"
-else
+if [ -z "$version" ]; then
   latest="$(git tag --list 'v*' --sort=-v:refname | sed -n '1p')"
   [[ "$latest" =~ ^v([0-9]+\.[0-9]+)\.([0-9]+)$ ]] \
     || die "latest tag '$latest' is not vx.y.z: pass an explicit version"
@@ -88,9 +105,12 @@ git commit --quiet -m "release: ${version}" -- README.md
 git tag "$tag"
 
 if ! confirm "Push main and ${tag} to publish the release?"; then
-  echo "Not pushed. To publish:"
-  echo "  git push --atomic origin main ${tag}"
+  echo "Not pushed."
+  print_next_steps "$tag"
   exit 0
 fi
-git push --atomic origin main "$tag"
+git push --atomic origin main "$tag" || {
+  print_next_steps "$tag" >&2
+  die "push failed"
+}
 echo "Follow the release: https://github.com/ag-libs/validcheck/actions/workflows/release.yml"

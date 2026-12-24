@@ -34,10 +34,11 @@ jobs:
 
       - name: Stamp version from the tag
         # Only in this checkout: the committed POMs keep their SNAPSHOT version.
-        run: >
-          mvn --batch-mode --no-transfer-progress
-          org.codehaus.mojo:versions-maven-plugin:2.23.0:set
-          -DnewVersion="${GITHUB_REF_NAME#v}" -DprocessAllModules -DgenerateBackupPoms=false
+        run: |
+          VERSIONS=org.codehaus.mojo:versions-maven-plugin:2.23.0
+          mvn --batch-mode --no-transfer-progress ${VERSIONS}:set ${VERSIONS}:set-scm-tag \
+            -DnewVersion="${GITHUB_REF_NAME#v}" -DnewTag="$GITHUB_REF_NAME" \
+            -DprocessAllModules -DgenerateBackupPoms=false
 
       - name: Build, sign and publish
         run: mvn --batch-mode --no-transfer-progress '-Prelease,!examples' deploy
