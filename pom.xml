@@ -196,6 +196,8 @@
             <extensions>true</extensions>
             <configuration>
               <publishingServerId>central</publishingServerId>
+              <!-- Only MD5 and SHA-1, which Central requires: fewer files against its monthly limit. -->
+              <checksums>required</checksums>
               <autoPublish>true</autoPublish>
               <waitUntil>published</waitUntil>
             </configuration>
