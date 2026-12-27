@@ -61,8 +61,24 @@ public class ValidationException extends RuntimeException {
    * @param cause the underlying cause of the validation failure
    */
   public ValidationException(String name, String message, Throwable cause) {
-    super(message, cause);
+    super(new ValidationError(name, message).toString(), cause);
     this.errors = List.of(new ValidationError(name, message));
+  }
+
+  /**
+   * Constructs a new ValidationException for a single field, for problems found outside of a
+   * validator:
+   *
+   * <pre>{@code
+   * throw new ValidationException("email", "is already registered");
+   * // 'email' is already registered
+   * }</pre>
+   *
+   * @param name the name of the field that failed validation
+   * @param message the validation error message without the field name
+   */
+  public ValidationException(String name, String message) {
+    this(name, message, null);
   }
 
   /**

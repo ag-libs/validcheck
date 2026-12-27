@@ -3,6 +3,7 @@ package io.github.aglibs.validcheck;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -420,5 +421,23 @@ class BatchValidatorTest {
     assertThat(errors).hasSize(1);
     assertThatThrownBy(errors::clear).isInstanceOf(UnsupportedOperationException.class);
     assertThatThrownBy(validator::validate).isInstanceOf(ValidationException.class);
+  }
+
+  @Test
+  void exceptionFactoryReceivesUnmodifiableCopy() {
+    var received = new ArrayList<List<ValidationError>>();
+    var validator =
+        ValidCheck.checkWith(
+            errors -> {
+              received.add(errors);
+              return new IllegalArgumentException();
+            });
+    validator.notNull(null, "name");
+    assertThatThrownBy(validator::validate).isInstanceOf(IllegalArgumentException.class);
+    validator.notNull(null, "email");
+
+    var errors = received.get(0);
+    assertThat(errors).containsExactly(new ValidationError("name", "must not be null"));
+    assertThatThrownBy(errors::clear).isInstanceOf(UnsupportedOperationException.class);
   }
 }

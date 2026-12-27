@@ -243,7 +243,7 @@ class ValidCheckTest {
     var exception = new ValidationException("userId", "user not found in database", cause);
 
     // Then
-    assertThat(exception.getMessage()).isEqualTo("user not found in database");
+    assertThat(exception.getMessage()).isEqualTo("'userId' user not found in database");
     assertThat(exception.getCause()).isSameAs(cause);
     assertThat(exception.getErrors()).hasSize(1);
     assertThat(exception.getErrors().get(0).field()).isEqualTo("userId");

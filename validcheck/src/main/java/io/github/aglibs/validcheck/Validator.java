@@ -116,7 +116,7 @@ public class Validator {
   /** Throws ValidationException if any errors have been collected. */
   protected void validate() {
     if (!errors.isEmpty()) {
-      throw exceptionFactory.apply(errors);
+      throw exceptionFactory.apply(List.copyOf(errors));
     }
   }
 

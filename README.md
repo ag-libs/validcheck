@@ -315,6 +315,15 @@ try {
 }
 ```
 
+### Throwing ValidationException Directly
+
+For problems found outside of a validator, such as in a database lookup:
+
+```java
+throw new ValidationException("email", "is already registered");
+// "'email' is already registered"
+```
+
 ### Working with ValidationError
 
 `ValidationError` provides structured access to field names and error messages:
@@ -382,7 +391,7 @@ ValidCheck.checkWith(errors -> {
     .validate(); // throws MyCustomException
 ```
 
-The exception factory receives a `List<ValidationError>` with structured error information:
+The exception factory receives an unmodifiable `List<ValidationError>` with structured error information:
 - `field()` - the field name or null
 - `message()` - the error message without field name
 - `toString()` - formatted as "'field' message"
