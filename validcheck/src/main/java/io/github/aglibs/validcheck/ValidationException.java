@@ -5,6 +5,11 @@ import java.util.List;
 /**
  * Exception thrown when validation fails. Contains validation error details.
  *
+ * <p>Error messages are meant to be shown to the caller, for example in an API response. The
+ * built-in messages never contain the rejected value. When providing your own message, do not
+ * include internal details, such as the message of another exception; pass that exception as the
+ * cause instead.
+ *
  * @since 1.0.0
  * @see ValidCheck
  * @see Validator

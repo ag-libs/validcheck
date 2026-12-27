@@ -376,4 +376,29 @@ class BatchValidatorTest {
     // Then
     assertThat(validator.getErrors()).hasSize(3);
   }
+
+  @Test
+  void includeWithPathPlacesErrorsUnderIt() {
+    var address = ValidCheck.check().notBlank("", "city").assertTrue(false, "is incomplete");
+
+    var validator = ValidCheck.check().notNull(null, "name").include("address", address);
+
+    assertThat(validator.getErrors())
+        .containsExactly(
+            new ValidationError("name", "must not be null"),
+            new ValidationError("address.city", "must not be blank"),
+            new ValidationError("address", "is incomplete"));
+    assertThat(address.getErrors().get(0).field()).isEqualTo("city");
+  }
+
+  @Test
+  void getErrorsReturnsUnmodifiableCopy() {
+    var validator = ValidCheck.check().notNull(null, "name");
+    var errors = validator.getErrors();
+    validator.notNull(null, "email");
+
+    assertThat(errors).hasSize(1);
+    assertThatThrownBy(errors::clear).isInstanceOf(UnsupportedOperationException.class);
+    assertThatThrownBy(validator::validate).isInstanceOf(ValidationException.class);
+  }
 }

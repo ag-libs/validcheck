@@ -303,4 +303,48 @@ class OpenApiValidationsTest {
         .containsExactly(error("labels", "must not contain null values"));
     assertThatThrownBy(validator::validate).hasMessageNotContaining(secret);
   }
+
+  @Test
+  void lengthCountsCharactersNotCodeUnits() {
+    var emoji = "\uD83D\uDE00";
+    var validator =
+        ValidCheck.check()
+            .hasLength(emoji.repeat(3), 3, 3, "exact")
+            .nullOrHasLength(emoji.repeat(3), 3, 3, "exact")
+            .nullOrHasLength(null, 3, 3, "absent")
+            .hasLength(emoji, 2, 5, "short")
+            .nullOrHasLength(emoji, 2, 5, "short")
+            .hasLength("a" + emoji.repeat(3), 1, 3, "long");
+
+    assertThat(validator.getErrors())
+        .containsExactly(
+            error("short", "must have length between 2 and 5"),
+            error("short", "must be null or have length between 2 and 5"),
+            error("long", "must have length between 1 and 3"));
+  }
+
+  @Test
+  void oneSidedLimitsAreWordedAsSuch() {
+    var items = List.of(1, 2, 3);
+    var map = Map.of(1, 1, 2, 2, 3, 3);
+    var max = Integer.MAX_VALUE;
+    var validator =
+        ValidCheck.check()
+            .hasLength("12345678", 8, max, "password")
+            .hasLength("1234567", 8, max, "password")
+            .nullOrHasLength("abc", 0, 2, "title")
+            .hasSize(items, 0, 2, "items")
+            .nullOrHasSize(items, 4, max, "items")
+            .hasSize(map, 4, max, "map")
+            .nullOrHasSize(map, 0, 2, "map");
+
+    assertThat(validator.getErrors())
+        .containsExactly(
+            error("password", "must have length of at least 8"),
+            error("title", "must be null or have length of at most 2"),
+            error("items", "must have size of at most 2"),
+            error("items", "must be null or have size of at least 4"),
+            error("map", "must have size of at least 4"),
+            error("map", "must be null or have size of at most 2"));
+  }
 }

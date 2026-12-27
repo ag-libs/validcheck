@@ -86,6 +86,31 @@ public final class ValidationError implements Serializable {
   }
 
   /**
+   * Returns this error with its field placed under the given path, for reporting an error from a
+   * nested object:
+   *
+   * <pre>{@code
+   * new ValidationError("city", "must not be blank").at("address")   // address.city
+   * new ValidationError("[0]", "must not be null").at("tags")        // tags[0]
+   * new ValidationError(null, "must not be empty").at("items[1]")    // items[1]
+   * }</pre>
+   *
+   * @param path the path of the object the error was found in; an empty path changes nothing
+   * @return an error with the same message and the full field path
+   */
+  public ValidationError at(String path) {
+    if (path.isEmpty()) {
+      return this;
+    }
+
+    if (field == null || field.isEmpty()) {
+      return new ValidationError(path, message);
+    }
+
+    return new ValidationError(path + (field.startsWith("[") ? "" : ".") + field, message);
+  }
+
+  /**
    * Returns a formatted string representation of this validation error. If the field name is
    * present, the format is "'field' message", otherwise just the message is returned.
    *
