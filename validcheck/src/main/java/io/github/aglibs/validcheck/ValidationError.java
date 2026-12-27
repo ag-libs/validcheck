@@ -95,8 +95,11 @@ public final class ValidationError implements Serializable {
    * new ValidationError(null, "must not be empty").at("items[1]")    // items[1]
    * }</pre>
    *
+   * <p>The path replaces the word "parameter" in the message of a check made without a name:
+   * "parameter must not be null" becomes "must not be null".
+   *
    * @param path the path of the object the error was found in; an empty path changes nothing
-   * @return an error with the same message and the full field path
+   * @return an error with the full field path
    */
   public ValidationError at(String path) {
     if (path.isEmpty()) {
@@ -104,7 +107,10 @@ public final class ValidationError implements Serializable {
     }
 
     if (field == null || field.isEmpty()) {
-      return new ValidationError(path, message);
+      // Unnamed checks say "parameter must ...", which the path replaces
+      var unnamed = field == null && message != null && message.startsWith("parameter must ");
+      return new ValidationError(
+          path, unnamed ? message.substring("parameter ".length()) : message);
     }
 
     return new ValidationError(path + (field.startsWith("[") ? "" : ".") + field, message);

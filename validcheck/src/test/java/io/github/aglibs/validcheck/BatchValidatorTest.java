@@ -392,6 +392,26 @@ class BatchValidatorTest {
   }
 
   @Test
+  void includeWithPathReplacesParameterInUnnamedChecks() {
+    var unnamed =
+        ValidCheck.check()
+            .notNull(null)
+            .hasLength("abc", 5, 20)
+            .assertTrue(false, "parameters are incomplete");
+
+    var validator = ValidCheck.check().include("address", unnamed).include("", unnamed);
+
+    assertThat(validator.getErrors())
+        .containsExactly(
+            new ValidationError("address", "must not be null"),
+            new ValidationError("address", "must have length between 5 and 20"),
+            new ValidationError("address", "parameters are incomplete"),
+            new ValidationError(null, "parameter must not be null"),
+            new ValidationError(null, "parameter must have length between 5 and 20"),
+            new ValidationError(null, "parameters are incomplete"));
+  }
+
+  @Test
   void getErrorsReturnsUnmodifiableCopy() {
     var validator = ValidCheck.check().notNull(null, "name");
     var errors = validator.getErrors();
