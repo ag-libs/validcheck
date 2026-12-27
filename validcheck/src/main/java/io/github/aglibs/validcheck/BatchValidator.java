@@ -93,6 +93,21 @@ public class BatchValidator extends Validator {
   }
 
   /**
+   * Includes all validation errors from another BatchValidator, placing their fields under the
+   * given path. For example, an error for {@code city} included at {@code address} is reported for
+   * {@code address.city}.
+   *
+   * @param path the path of the object the other validator has checked
+   * @param validator the validator whose errors should be included
+   * @return this validator instance for method chaining
+   * @see ValidationError#at(String)
+   */
+  public BatchValidator include(String path, BatchValidator validator) {
+    validator.getErrors().forEach(error -> errors.add(error.at(path)));
+    return this;
+  }
+
+  /**
    * Conditionally applies validation rules based on the specified condition. If the condition is
    * true, the provided validation block is executed.
    *
@@ -112,10 +127,10 @@ public class BatchValidator extends Validator {
    * Returns the list of validation error messages collected so far. This method allows inspection
    * of validation errors before or instead of calling {@link #validate()}.
    *
-   * @return a list of the current validation errors
+   * @return an unmodifiable copy of the current validation errors
    */
   public List<ValidationError> getErrors() {
-    return errors;
+    return List.copyOf(errors);
   }
 
   /**

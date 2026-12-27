@@ -3,6 +3,7 @@ package io.github.aglibs.validcheck;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -375,5 +376,68 @@ class BatchValidatorTest {
 
     // Then
     assertThat(validator.getErrors()).hasSize(3);
+  }
+
+  @Test
+  void includeWithPathPlacesErrorsUnderIt() {
+    var address = ValidCheck.check().notBlank("", "city").assertTrue(false, "is incomplete");
+
+    var validator = ValidCheck.check().notNull(null, "name").include("address", address);
+
+    assertThat(validator.getErrors())
+        .containsExactly(
+            new ValidationError("name", "must not be null"),
+            new ValidationError("address.city", "must not be blank"),
+            new ValidationError("address", "is incomplete"));
+    assertThat(address.getErrors().get(0).field()).isEqualTo("city");
+  }
+
+  @Test
+  void includeWithPathReplacesParameterInUnnamedChecks() {
+    var unnamed =
+        ValidCheck.check()
+            .notNull(null)
+            .hasLength("abc", 5, 20)
+            .assertTrue(false, "parameters are incomplete");
+
+    var validator = ValidCheck.check().include("address", unnamed).include("", unnamed);
+
+    assertThat(validator.getErrors())
+        .containsExactly(
+            new ValidationError("address", "must not be null"),
+            new ValidationError("address", "must have length between 5 and 20"),
+            new ValidationError("address", "parameters are incomplete"),
+            new ValidationError(null, "parameter must not be null"),
+            new ValidationError(null, "parameter must have length between 5 and 20"),
+            new ValidationError(null, "parameters are incomplete"));
+  }
+
+  @Test
+  void getErrorsReturnsUnmodifiableCopy() {
+    var validator = ValidCheck.check().notNull(null, "name");
+    var errors = validator.getErrors();
+    validator.notNull(null, "email");
+
+    assertThat(errors).hasSize(1);
+    assertThatThrownBy(errors::clear).isInstanceOf(UnsupportedOperationException.class);
+    assertThatThrownBy(validator::validate).isInstanceOf(ValidationException.class);
+  }
+
+  @Test
+  void exceptionFactoryReceivesUnmodifiableCopy() {
+    var received = new ArrayList<List<ValidationError>>();
+    var validator =
+        ValidCheck.checkWith(
+            errors -> {
+              received.add(errors);
+              return new IllegalArgumentException();
+            });
+    validator.notNull(null, "name");
+    assertThatThrownBy(validator::validate).isInstanceOf(IllegalArgumentException.class);
+    validator.notNull(null, "email");
+
+    var errors = received.get(0);
+    assertThat(errors).containsExactly(new ValidationError("name", "must not be null"));
+    assertThatThrownBy(errors::clear).isInstanceOf(UnsupportedOperationException.class);
   }
 }

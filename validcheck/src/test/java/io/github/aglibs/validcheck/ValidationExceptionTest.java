@@ -46,11 +46,20 @@ class ValidationExceptionTest {
     var exception = new ValidationException("userId", "user not found", cause);
 
     // Then
-    assertThat(exception.getMessage()).isEqualTo("user not found");
+    assertThat(exception.getMessage()).isEqualTo("'userId' user not found");
     assertThat(exception.getCause()).isSameAs(cause);
     assertThat(exception.getErrors()).hasSize(1);
     assertThat(exception.getErrors().get(0).field()).isEqualTo("userId");
     assertThat(exception.getErrors().get(0).message()).isEqualTo("user not found");
+  }
+
+  @Test
+  void constructorWithNameAndMessage() {
+    var exception = new ValidationException("email", "is already registered");
+
+    assertThat(exception).hasMessage("'email' is already registered").hasNoCause();
+    assertThat(exception.getErrors())
+        .containsExactly(new ValidationError("email", "is already registered"));
   }
 
   @Test

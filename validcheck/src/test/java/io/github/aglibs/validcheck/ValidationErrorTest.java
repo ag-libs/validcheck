@@ -94,4 +94,18 @@ class ValidationErrorTest {
     assertThat(error1).hasSameHashCodeAs(error2);
     assertThat(error1).isNotEqualTo(error3);
   }
+
+  @Test
+  void atPlacesFieldUnderPath() {
+    var error = new ValidationError("quantity", "must be positive");
+
+    assertThat(error.at("items[1]"))
+        .isEqualTo(new ValidationError("items[1].quantity", "must be positive"));
+    assertThat(error.at("items[1]").at("order").field()).isEqualTo("order.items[1].quantity");
+    assertThat(new ValidationError("[0]", "bad").at("tags").field()).isEqualTo("tags[0]");
+    assertThat(new ValidationError(null, "bad").at("tags").field()).isEqualTo("tags");
+    assertThat(new ValidationError("", "bad").at("tags").field()).isEqualTo("tags");
+    assertThat(error.at("")).isEqualTo(error);
+    assertThat(error.field()).isEqualTo("quantity");
+  }
 }

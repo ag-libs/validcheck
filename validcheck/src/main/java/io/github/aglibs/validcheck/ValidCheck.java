@@ -49,7 +49,8 @@ public final class ValidCheck {
    *     .validate();
    * }</pre>
    *
-   * @param exceptionFactory factory function to create custom exceptions from validation errors
+   * @param exceptionFactory factory function to create custom exceptions from validation errors;
+   *     receives an unmodifiable list
    * @return a new {@link BatchValidator} instance
    * @see BatchValidator
    * @see FastValidationException
@@ -86,7 +87,8 @@ public final class ValidCheck {
    *     .notNull(value, "value");
    * }</pre>
    *
-   * @param exceptionFactory factory function to create custom exceptions from validation errors
+   * @param exceptionFactory factory function to create custom exceptions from validation errors;
+   *     receives an unmodifiable list
    * @return a new {@link Validator} instance
    * @see Validator
    * @see FastValidationException

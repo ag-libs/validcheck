@@ -107,7 +107,9 @@ ValidCheck.check()
 .lessThan(number, bound, "field")    // < bound (exclusive)
 
 // String validation
-.hasLength(text, min, max, "field")
+.hasLength(text, min, max, "field")       // characters; an emoji such as 😀 counts as one
+.hasLength(text, 8, Integer.MAX_VALUE, "field")  // "must have length of at least 8"
+.hasLength(text, 0, 200, "field")         // "must have length of at most 200"
 .matches(text, pattern, "field")          // whole value
 .containsPattern(text, pattern, "field")  // match anywhere in the value
 
@@ -223,7 +225,7 @@ Message suppliers are evaluated only when validation fails:
 ```java
 ValidCheck.require()
     .assertTrue(isValid(data), 
-        () -> "Validation failed for complex data: " + data.toString());
+        () -> "must have at most " + limitFor(data) + " entries");
 ```
 
 ### Custom Error Messages
@@ -250,6 +252,17 @@ BatchValidator emailValidator = ValidCheck.check()
 ValidCheck.check()
     .include(userValidator)
     .include(emailValidator)
+    .validate();
+```
+
+Pass a path to report the errors of a nested object under it:
+
+```java
+BatchValidator addressValidator = ValidCheck.check()
+    .notBlank(city, "city");
+
+ValidCheck.check()
+    .include("address", addressValidator)  // "'address.city' must not be blank"
     .validate();
 ```
 
@@ -302,6 +315,15 @@ try {
 }
 ```
 
+### Throwing ValidationException Directly
+
+For problems found outside of a validator, such as in a database lookup:
+
+```java
+throw new ValidationException("email", "is already registered");
+// "'email' is already registered"
+```
+
 ### Working with ValidationError
 
 `ValidationError` provides structured access to field names and error messages:
@@ -332,6 +354,17 @@ try {
 }
 ```
 
+Use `at()` to place an error under the path of the object it was found in:
+
+```java
+new ValidationError("quantity", "must be positive").at("items[1]");
+// "'items[1].quantity' must be positive"
+```
+
+Error messages are meant to be shown to the caller, and the built-in ones never contain the
+rejected value. Keep internal details out of your own messages too: pass the original exception as
+the cause rather than copying its message.
+
 ## Extensibility
 
 ### Custom Exception Types
@@ -358,7 +391,7 @@ ValidCheck.checkWith(errors -> {
     .validate(); // throws MyCustomException
 ```
 
-The exception factory receives a `List<ValidationError>` with structured error information:
+The exception factory receives an unmodifiable `List<ValidationError>` with structured error information:
 - `field()` - the field name or null
 - `message()` - the error message without field name
 - `toString()` - formatted as "'field' message"

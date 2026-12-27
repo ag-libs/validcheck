@@ -116,7 +116,7 @@ public class Validator {
   /** Throws ValidationException if any errors have been collected. */
   protected void validate() {
     if (!errors.isEmpty()) {
-      throw exceptionFactory.apply(errors);
+      throw exceptionFactory.apply(List.copyOf(errors));
     }
   }
 
@@ -128,7 +128,8 @@ public class Validator {
    * Validates that the specified condition is true.
    *
    * @param condition the condition to evaluate
-   * @param message the error message to use if the condition is false
+   * @param message the error message to use if the condition is false; may be shown to API callers,
+   *     so it should not contain internal details
    * @return this validator instance for method chaining
    * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
    *     condition is false and fail-fast is enabled
@@ -141,7 +142,8 @@ public class Validator {
    * Validates that the specified condition is true.
    *
    * @param condition the condition to evaluate
-   * @param messageSupplier supplier for the error message if the condition is false
+   * @param messageSupplier supplier for the error message if the condition is false; may be shown
+   *     to API callers, so it should not contain internal details
    * @return this validator instance for method chaining
    * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
    *     condition is false and fail-fast is enabled
@@ -154,7 +156,8 @@ public class Validator {
    * Validates that the specified condition is false.
    *
    * @param condition the condition to evaluate
-   * @param message the error message to use if the condition is true
+   * @param message the error message to use if the condition is true; may be shown to API callers,
+   *     so it should not contain internal details
    * @return this validator instance for method chaining
    * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
    *     condition is true and fail-fast is enabled
@@ -167,7 +170,8 @@ public class Validator {
    * Validates that the specified condition is false.
    *
    * @param condition the condition to evaluate
-   * @param messageSupplier supplier for the error message if the condition is true
+   * @param messageSupplier supplier for the error message if the condition is true; may be shown to
+   *     API callers, so it should not contain internal details
    * @return this validator instance for method chaining
    * @throws RuntimeException (specifically {@link ValidationException} by default) immediately if
    *     condition is true and fail-fast is enabled
@@ -881,6 +885,10 @@ public class Validator {
   /**
    * Validates that the specified string has a length within the given range (inclusive).
    *
+   * <p>The length is the number of Unicode characters (code points), so an emoji such as U+1F600
+   * counts as one, unlike in {@link String#length()}. Use 0 or {@link Integer#MAX_VALUE} for a
+   * limit on one side only.
+   *
    * @param value the string value to check
    * @param minLength the minimum allowed length (inclusive)
    * @param maxLength the maximum allowed length (inclusive)
@@ -895,13 +903,15 @@ public class Validator {
         value,
         minLength,
         maxLength,
-        () ->
-            createError(
-                name, String.format("must have length between %d and %d", minLength, maxLength)));
+        () -> createError(name, "must have " + rangeText("length", minLength, maxLength)));
   }
 
   /**
    * Validates that the specified string has a length within the given range (inclusive).
+   *
+   * <p>The length is the number of Unicode characters (code points), so an emoji such as U+1F600
+   * counts as one, unlike in {@link String#length()}. Use 0 or {@link Integer#MAX_VALUE} for a
+   * limit on one side only.
    *
    * @param value the string value to check
    * @param minLength the minimum allowed length (inclusive)
@@ -919,6 +929,10 @@ public class Validator {
 
   /**
    * Validates that the specified string has a length within the given range (inclusive).
+   *
+   * <p>The length is the number of Unicode characters (code points), so an emoji such as U+1F600
+   * counts as one, unlike in {@link String#length()}. Use 0 or {@link Integer#MAX_VALUE} for a
+   * limit on one side only.
    *
    * @param value the string value to check
    * @param minLength the minimum allowed length (inclusive)
@@ -939,7 +953,7 @@ public class Validator {
     }
 
     return assertFalseInternal(
-        value == null || value.length() < minLength || value.length() > maxLength, errorSupplier);
+        value == null || !isLengthInRange(value, minLength, maxLength), errorSupplier);
   }
 
   /**
@@ -1205,8 +1219,7 @@ public class Validator {
         value,
         minSize,
         maxSize,
-        () ->
-            createError(name, String.format("must have size between %d and %d", minSize, maxSize)));
+        () -> createError(name, "must have " + rangeText("size", minSize, maxSize)));
   }
 
   /**
@@ -1268,8 +1281,7 @@ public class Validator {
         value,
         minSize,
         maxSize,
-        () ->
-            createError(name, String.format("must have size between %d and %d", minSize, maxSize)));
+        () -> createError(name, "must have " + rangeText("size", minSize, maxSize)));
   }
 
   /**
@@ -1959,6 +1971,10 @@ public class Validator {
    * This method passes validation if the value is null OR if its length is within the specified
    * range.
    *
+   * <p>The length is the number of Unicode characters (code points), so an emoji such as U+1F600
+   * counts as one, unlike in {@link String#length()}. Use 0 or {@link Integer#MAX_VALUE} for a
+   * limit on one side only.
+   *
    * @param value the string value to check (can be null)
    * @param minLength the minimum allowed length (inclusive)
    * @param maxLength the maximum allowed length (inclusive)
@@ -1974,16 +1990,17 @@ public class Validator {
         minLength,
         maxLength,
         () ->
-            createError(
-                name,
-                String.format(
-                    "must be null or have length between %d and %d", minLength, maxLength)));
+            createError(name, "must be null or have " + rangeText("length", minLength, maxLength)));
   }
 
   /**
    * Validates that the specified string is null or has a length within the given range (inclusive).
    * This method passes validation if the value is null OR if its length is within the specified
    * range.
+   *
+   * <p>The length is the number of Unicode characters (code points), so an emoji such as U+1F600
+   * counts as one, unlike in {@link String#length()}. Use 0 or {@link Integer#MAX_VALUE} for a
+   * limit on one side only.
    *
    * @param value the string value to check (can be null)
    * @param minLength the minimum allowed length (inclusive)
@@ -2004,6 +2021,10 @@ public class Validator {
    * This method passes validation if the value is null OR if its length is within the specified
    * range.
    *
+   * <p>The length is the number of Unicode characters (code points), so an emoji such as U+1F600
+   * counts as one, unlike in {@link String#length()}. Use 0 or {@link Integer#MAX_VALUE} for a
+   * limit on one side only.
+   *
    * @param value the string value to check (can be null)
    * @param minLength the minimum allowed length (inclusive)
    * @param maxLength the maximum allowed length (inclusive)
@@ -2023,7 +2044,7 @@ public class Validator {
     }
 
     return assertFalseInternal(
-        value != null && (value.length() < minLength || value.length() > maxLength), errorSupplier);
+        value != null && !isLengthInRange(value, minLength, maxLength), errorSupplier);
   }
 
   /**
@@ -2304,10 +2325,7 @@ public class Validator {
         value,
         minSize,
         maxSize,
-        () ->
-            createError(
-                name,
-                String.format("must be null or have size between %d and %d", minSize, maxSize)));
+        () -> createError(name, "must be null or have " + rangeText("size", minSize, maxSize)));
   }
 
   /**
@@ -2374,10 +2392,7 @@ public class Validator {
         value,
         minSize,
         maxSize,
-        () ->
-            createError(
-                name,
-                String.format("must be null or have size between %d and %d", minSize, maxSize)));
+        () -> createError(name, "must be null or have " + rangeText("size", minSize, maxSize)));
   }
 
   /**
@@ -2520,5 +2535,20 @@ public class Validator {
     return value instanceof BigInteger
         ? new BigDecimal((BigInteger) value)
         : BigDecimal.valueOf(value.longValue());
+  }
+
+  private static boolean isLengthInRange(String value, int minLength, int maxLength) {
+    int length = value.codePointCount(0, value.length());
+    return length >= minLength && length <= maxLength;
+  }
+
+  private static String rangeText(String property, int min, int max) {
+    if (max == Integer.MAX_VALUE) {
+      return property + " of at least " + min;
+    }
+    if (min == 0) {
+      return property + " of at most " + max;
+    }
+    return property + " between " + min + " and " + max;
   }
 }
